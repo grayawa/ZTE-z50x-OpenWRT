@@ -1,0 +1,176 @@
+/dts-v1/;
+
+/ {
+	model = "ZTE ZXHN Z500 minimal offline build model";
+	compatible = "zte,zxhn-z500", "zte,zx279128s";
+	#address-cells = <0x01>;
+	#size-cells = <0x01>;
+
+	aliases {
+		serial0 = "/soc/serial@94404000";
+	};
+
+	chosen {
+		bootargs = "console=ttyAMA0,115200n8 rdinit=/init loglevel=7";
+		stdout-path = "serial0:115200n8";
+	};
+
+	cpus {
+		#address-cells = <0x01>;
+		#size-cells = <0x00>;
+
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a9";
+			reg = <0x00>;
+			next-level-cache = <0x01>;
+		};
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x40000000 0x8000000>;
+	};
+
+	oscillator {
+		compatible = "fixed-clock";
+		#clock-cells = <0x00>;
+		clock-frequency = <0x17d7840>;
+		phandle = <0x04>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <0x01>;
+		#size-cells = <0x01>;
+		interrupt-parent = <0x02>;
+		ranges;
+
+		interrupt-controller@801000 {
+			compatible = "arm,cortex-a9-gic";
+			reg = <0x801000 0x1000 0x800100 0x100>;
+			#address-cells = <0x00>;
+			#interrupt-cells = <0x03>;
+			interrupt-controller;
+			phandle = <0x02>;
+		};
+
+		timer@800200 {
+			compatible = "arm,cortex-a9-global-timer";
+			reg = <0x800200 0x20>;
+			interrupts = <0x01 0x0b 0x01>;
+			clocks = <0x03 0x03>;
+		};
+
+		cache-controller@c00000 {
+			compatible = "arm,pl310-cache";
+			reg = <0xc00000 0x1000>;
+			cache-unified;
+			cache-level = <0x02>;
+			phandle = <0x01>;
+		};
+
+		clock-controller@94000000 {
+			compatible = "zte,zx279128s-topcrm", "syscon", "simple-mfd";
+			reg = <0x94000000 0x1000>;
+			clocks = <0x04>;
+			clock-names = "osc";
+			#clock-cells = <0x01>;
+			#reset-cells = <0x01>;
+			phandle = <0x03>;
+		};
+
+		clock-controller@94400000 {
+			compatible = "zte,zx279128s-lsp0crpm";
+			reg = <0x94400000 0x1000>;
+			clocks = <0x03 0x07 0x03 0x08 0x03 0x09 0x03 0x0a>;
+			clock-names = "pclk", "wclk25m", "wclk32k", "wclk100m";
+			#clock-cells = <0x01>;
+			phandle = <0x05>;
+		};
+
+		serial@94404000 {
+			compatible = "arm,pl011", "arm,primecell";
+			arm,primecell-periphid = <0x8c011>;
+			reg = <0x94404000 0x1000>;
+			interrupts = <0x00 0x0b 0x04>;
+			clocks = <0x05 0x00 0x05 0x01>;
+			clock-names = "uartclk", "apb_pclk";
+		};
+
+		ethernet@92000000 {
+			compatible = "codex,z500-three-port-ram";
+			reg = <0x92000000 0x400000>;
+			interrupts = <0x00 0x24 0x04>;
+			codex,three-port-only;
+			status = "okay";
+
+			ethernet-ports {
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+
+				port@1 {
+					reg = <0x01>;
+					label = "lan1";
+					phy-mode = "internal";
+					phy-handle = <0x06>;
+					local-mac-address = [02 5a 50 00 00 01];
+				};
+
+				port@3 {
+					reg = <0x03>;
+					label = "lan2";
+					phy-mode = "internal";
+					phy-handle = <0x07>;
+					local-mac-address = [02 5a 50 00 00 02];
+				};
+
+				port@0 {
+					reg = <0x00>;
+					label = "wan";
+					phy-mode = "internal";
+					phy-handle = <0x08>;
+					local-mac-address = [02 5a 50 00 00 03];
+				};
+			};
+		};
+
+		mdio@9a101000 {
+			compatible = "codex,z500-three-port-mdio";
+			reg = <0x9a101000 0x18 0x9a100004 0x04>;
+			reg-names = "mdio", "gate";
+			clocks = <0x03 0x0b 0x03 0x0c 0x03 0x0f>;
+			clock-names = "pclk", "aclk", "source100m";
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "okay";
+
+			ethernet-phy@b {
+				reg = <0x0b>;
+				phandle = <0x06>;
+			};
+
+			ethernet-phy@d {
+				reg = <0x0d>;
+				phandle = <0x07>;
+			};
+
+			ethernet-phy@a {
+				reg = <0x0a>;
+				phandle = <0x08>;
+			};
+		};
+
+		spi-mem-ro@94406000 {
+ compatible = "zte,zx279128s-spimem-ro";
+ reg = <0x94406000 0x1000>;
+ clocks = <0x05 0x04 0x05 0x05>;
+ clock-names = "wclk", "pclk";
+ zte,allow-readonly-spimem;
+ #address-cells = <1>;
+ #size-cells = <0>;
+ status = "okay";
+ flash@0 { compatible = "zte,z500-c9a1-ro-spimem";reg = <0>;spi-max-frequency = <50000000>;zte,allow-readonly-spimem;zte,readonly-first-block = <384>;zte,readonly-blocks = <64>; };
+ };
+	};
+};
