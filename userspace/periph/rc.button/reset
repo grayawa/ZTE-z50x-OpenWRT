@@ -1,0 +1,10 @@
+#!/bin/sh
+[ "${ACTION}" = "released" ] || exit 0
+logger -t button "reset button released after ${SEEN}s"
+if [ "${SEEN}" -lt 1 ]; then
+	exit 0
+elif [ "${SEEN}" -lt 5 ]; then
+	/usr/sbin/z500-maintenance reboot
+else
+	/usr/sbin/z500-firstboot -y && /usr/sbin/z500-maintenance reboot
+fi

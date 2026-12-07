@@ -1,0 +1,1 @@
+[ -z "${TZ:-}" ] && [ -s /etc/TZ ] && export TZ=$(cat /etc/TZ)

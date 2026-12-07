@@ -1,20 +1,38 @@
-# Z500 实机验收
+# Z500 实机验收记录
 
-以下结果来自一台 ZXHN Z500 的阶段性验收。版本 5 的内核是 Linux 6.18.55。内核区读回和编译输出一致，板卡经断电再上电从第二槽自主启动。
+本页记录一台 ZTE ZXHN Z500 在 Linux `6.18.55` + OpenWrt `25.12.6` 上从早期 V5 最小基线演进至 V11 序号 28（`v11-npu-smp-periph-r1`）后的实际验证结果与已知硬件边界。
 
-## NAND 与配置
+## V11 序号 28（当前完整可用状态）
 
-- 安装第二槽时实际擦除 25 次、编程 1,504 页。版本记录最后提交，99 个受保护块的主区读回与写前一致。
-- 正常固件将原 64 块主区拆出 62 块只读根区及两个配置块。只读 UBI/UBIFS 和 RAM upper 共同构成根文件系统。
-- 两块配置的实际提交均使用一次擦除、两个编程页。配置 A 第三代增加了一条隔离的本地 TXT 记录，冷启动后 LAN1 的 UDP 和 TCP 查询都返回正确值。配置 B 第四代恢复了原始 DNS 配置，A 第三代完整保留。写后对每次的 123 个保护块进行完整主区核对。
-- ARM 启动读取器对真实配置副本进行离线复演。61 个目标块擦除、截断或损坏的样本选择原活动块，完整目标选择新代次。
+### 1. 板端独立 `sysupgrade` 与 `60 MiB` 断电自愈存储
 
-## 有线网络
+- `/sbin/sysupgrade -v IMAGE` 已实现全板端闭环：OpenWrt Ed25519 `usign` 公钥验签 → 自动封存活动卷 → `procd` / `upgraded` / `stage2` chroot（含 `/lib/libgcc_s.so.1`）流式写入内核 `spi0.0/slot2_image` → `slot2_commit` 校验 `161` 个保护块 SHA-256 并写入块 `256–283` 与版本块 `383` → `reboot-now` 自主硬件重启。
+- `mtd3`（块 `520–999`，`60 MiB`）作为 `z500-data` 可写持久 UBIFS（当前已装 `83` 个 APK，可用约 `42.71 MiB`，`data_state.error=0`、`uncorrectable=0`），并已实测 `/sbin/sysupgrade -b/-r`、`z500-firstboot` 及未封存冷断电自愈（256 KiB 测试文件及原配置文件逐字节保真）。
 
-- LAN1 的 UDP 和 TCP DNS 查询通过。LAN1 到 WAN 的 UDP 和 TCP 经过软件 NAT，WAN 对端分别看到路由器的 WAN 源地址。
-- 连续 90 轮回显中，UDP 13,410 字节和 TCP 5,898,240 字节都逐字节一致。开始及结束的启动标识和网络服务主进程一致。
-- 第二槽实机镜像对应的构建启用 ZX279128S 有线网卡驱动并链接 PPE。`NET_SCHED` 和 flowtable 选项关闭，实机 nftables 使用软件 `masquerade`。
+### 2. 双核 SMP、L2C-310 互连锁与 NPU PPE 烤机
 
-## Wi-Fi
+- 启用双核 Cortex-A9（`cpu/online=0-1`、`scu@800000`、`twd` 与 CPU1 在线热插拔），并在 `cache-controller@c00000` 启用 `zte,l2c-io-read-lock;`（启动日志：`L2C: serializing device reads with maintenance operations`）与 `mt76` `outer_io_lock()`，根除 SMP 下访问 PCIe/MMIO 的总线互连死锁。
+- 搭配 OpenWrt `25.12.6` `firewall4`（`table inet fw4` 硬件 `flowtable ft { "lan1", "lan2", "wan"; flags offload; }`）与 `S90z5tune` IRQ 绑核（`92000000.ethernet` / `mt7603e` → CPU0，`mt7615e` / `xhci-hcd` → CPU1，全网口 `rps_cpus=3`，`nf_conntrack_max=16384`），穿透 `fw4` 实测 120 秒 4 并发流烤机：
+  - **下行**：`931.05 Mbps`（`99.9694%` NPU 硬件旁路、`softirq=0.4%`）
+  - **上行**：`785.61 Mbps`（`99.9998%` NPU 硬件旁路、`softirq=0.34%`）
+  - **温控与内存**：烤机最高芯片温度 `61.5 °C`（`61527 m°C`），结束后 `MemAvailable=79,740 KiB`，零 `bmu_alloc_fail` / `ppe_add_fail`。
 
-版本 5 实机未出现无线 PHY 或 PCIe 端点，内核关闭 PCI/WLAN，设备树无 PCIe 节点。原厂记录可见两个 PCIe 端点与 MT7603、MT7663 驱动。Linux 6.18 的 `mt76` 包含匹配的 PCI 设备 ID，板级供电、复位和校准位置有待核实。[MT7603 PCI 驱动](https://github.com/torvalds/linux/blob/v6.18/drivers/net/wireless/mediatek/mt76/mt7603/pci.c) · [MT7663 PCI 驱动](https://github.com/torvalds/linux/blob/v6.18/drivers/net/wireless/mediatek/mt76/mt7615/pci.c)
+### 3. 硬件交换机与外设
+
+- **硬件 L2 交换机**：`zx279128s-switch`（`CONFIG_NET_SWITCHDEV=y`，`sw_members=0x14`）。
+- **GPIO / LED / 按键**：6 组 `gpio@94407000..94407140`、`red:status` / `green:status` / `blue:status`（配置 `green:status`=`netdev wan link`、`blue:status`=`netdev wan tx rx`、`red:status`=`none/off`）、轮询按键 `reset` / `wps` 与 `etc/hotplug.json` `/etc/rc.button/{reset,wps}`。
+- **片上温度与 LuCI 卡片**：`zx279128s_thermal.c` + `hwmon0`，并通过 `26_thermal.js` 与授予 `/sys/devices/virtual/thermal/thermal_zone0/*` 规范路径权限的 `rpcd` ACL 在 LuCI 简体中文界面读取 `thermal_zone0/temp`（实测 `64.6 °C` / `64554 m°C`）。
+- **USB 3.0 与网络协议**：DWC3 主控（`usb1`/`usb2`）、`usb-storage` / `vfat`、IPv6 ULA（`fd50:5000::1/60` + `odhcpd`）及模块化 PPP / PPPoE 链（`pppd 2.5.2` + `pppoe.so` + `/dev/ppp`）。
+
+### 4. 双频无线与日常易用性（已测边界）
+
+- `z500-uci-wireless` 配合官方 `wpad-basic-mbedtls` 支持：
+  - **5 GHz（`radio1` / MT7613BE）**：信道 149 `VHT80`（中心 `5775 MHz`）与 `WPA3-SAE` 混合加密（`wpa_key_mgmt=WPA-PSK SAE`、`ieee80211w=1`、`sae_require_mfp=1`、`sae_pwe=2`）。实测边界：`mt7663_n9_v3.bin` N9 固件在 `mt76_connac_mcu_uni_add_dev` 上仅允许单 AP VIF（`max_ap=1`），请求第 2 个 AP VIF 会返回 MCU 错误 `2`。
+  - **2.4 GHz（`radio0` / MT7603E）**：信道 1 `HT40+`（中心 `2422 MHz`）、`WPA3-SAE` 混合加密，并支持多 SSID（`max_ap=3`，仅由 `iw` 创建主接口，次级 `bss=` 由 `hostapd` 创建）、`ap_isolate=1` 与 802.11r 快速漫游（`FT-PSK` / `FT-SAE`），已通过临时双 SSID（`z5ap2g` + `z5ap2g-1`）热拉起并清理复核。
+- **系统日常化**：冷启自 `1970` 纪元后通过 `S14z5system` / `S91z5syslate` 自动完成主机名（`Z500`）、`CST-8` / `CST`（`/tmp/localtime` + `/etc/profile`）、`/etc/resolv.conf -> /tmp/z5router/resolv.conf` 与 `procd` `ntpd` 自动校时；安装官方 OpenWrt `25.12.6` 简体中文语言包（`base` / `firewall` / `package-manager`）。
+
+---
+
+## 早期 V5 最小冷启历史记录
+
+此前版本 5 已完成 SPI-MEM 只读根（62 块）+ A/B 双块配置切换、软件 NAT 90 轮连续 UDP/TCP 校验与第二槽 25 块 / 1,504 页冷启提交，对应配置工具与离线测试用例仍保留于 [配置更新说明](CONFIGURATION.md) 与 `tests/test_config_plan.py`。

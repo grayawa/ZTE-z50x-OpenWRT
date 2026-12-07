@@ -1,0 +1,32 @@
+#!/bin/sh
+set -u
+
+hn=$(/sbin/uci -q get system.@system[0].hostname 2>/dev/null || true)
+[ -n "$hn" ] || hn=Z500
+[ -w /proc/sys/kernel/hostname ] && printf '%s\n' "$hn" > /proc/sys/kernel/hostname 2>/dev/null || true
+
+tz=$(/sbin/uci -q get system.@system[0].timezone 2>/dev/null || true)
+[ -n "$tz" ] || tz=CST-8
+printf '%s\n' "$tz" > /tmp/TZ
+if [ ! -L /etc/TZ ] || [ "$(readlink /etc/TZ 2>/dev/null || true)" != /tmp/TZ ]; then
+	rm -f /etc/TZ
+	ln -sf /tmp/TZ /etc/TZ
+fi
+
+zn=$(/sbin/uci -q get system.@system[0].zonename 2>/dev/null || true)
+[ -n "$zn" ] || zn=Asia/Shanghai
+lt=/usr/share/zoneinfo/$zn
+[ -f "$lt" ] || lt=/usr/share/zoneinfo/Asia/Shanghai
+if [ -f "$lt" ]; then
+	cp "$lt" /tmp/localtime.new && mv /tmp/localtime.new /tmp/localtime
+	if [ ! -L /etc/localtime ] || [ "$(readlink /etc/localtime 2>/dev/null || true)" != /tmp/localtime ]; then
+		rm -f /etc/localtime
+		ln -sf /tmp/localtime /etc/localtime
+	fi
+fi
+
+if [ ! -L /etc/resolv.conf ] || [ "$(readlink /etc/resolv.conf 2>/dev/null || true)" != /tmp/z5router/resolv.conf ]; then
+	rm -f /etc/resolv.conf
+	ln -sf /tmp/z5router/resolv.conf /etc/resolv.conf
+fi
+exit 0

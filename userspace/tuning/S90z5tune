@@ -1,0 +1,36 @@
+#!/bin/sh
+set -u
+
+pin_irqs() {
+	local pat="$1"
+	local mask="$2"
+	local irq
+	for irq in $(awk -v re="$pat" '$0 ~ re { sub(/:/, "", $1); print $1 }' /proc/interrupts 2>/dev/null); do
+		[ -w "/proc/irq/$irq/smp_affinity" ] && printf '%s\n' "$mask" > "/proc/irq/$irq/smp_affinity" 2>/dev/null || true
+	done
+}
+
+if [ -w /proc/sys/net/netfilter/nf_conntrack_max ]; then
+	printf '16384\n' > /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null || true
+fi
+if [ -w /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established ]; then
+	printf '7440\n' > /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established 2>/dev/null || true
+fi
+
+# Wait briefly for Wi-Fi netdevs / PCIe IRQs registered asynchronously by netifd
+i=0
+while [ "$i" -lt 20 ]; do
+	[ -w /sys/class/net/z5ap2g/queues/rx-0/rps_cpus ] && [ -w /sys/class/net/z5ap5g/queues/rx-0/rps_cpus ] && grep -q mt7615e /proc/interrupts 2>/dev/null && break
+	usleep 500000 2>/dev/null || sleep 1
+	i=$((i + 1))
+done
+
+pin_irqs '92000000\.ethernet|mt7603e' 1
+pin_irqs 'mt7615e|xhci-hcd' 2
+
+for dev in wan lan1 lan2 z5ap2g z5ap5g; do
+	p="/sys/class/net/$dev/queues/rx-0/rps_cpus"
+	[ -w "$p" ] && printf '3\n' > "$p" 2>/dev/null || true
+done
+
+exit 0

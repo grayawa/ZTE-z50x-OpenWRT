@@ -1,0 +1,27 @@
+{
+  "luci-mod-status-z500-thermal": {
+    "description": "Grant read-only access to ZX279128S SoC thermal sensors",
+    "read": {
+      "file": {
+        "/sys/devices/virtual/thermal/thermal_zone0/temp": [
+          "read"
+        ],
+        "/sys/devices/virtual/thermal/thermal_zone0/trip_point_0_temp": [
+          "read"
+        ],
+        "/sys/devices/virtual/thermal/thermal_zone0/hwmon0/temp1_input": [
+          "read"
+        ],
+        "/sys/class/thermal/thermal_zone0/temp": [
+          "read"
+        ],
+        "/sys/class/thermal/thermal_zone0/trip_point_0_temp": [
+          "read"
+        ],
+        "/sys/class/hwmon/hwmon0/temp1_input": [
+          "read"
+        ]
+      }
+    }
+  }
+}

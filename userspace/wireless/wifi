@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+
+case "${2:-}" in
+    '') target='{}' ;;
+    radio0) target='{"device":"radio0"}' ;;
+    radio1) target='{"device":"radio1"}' ;;
+    *) exit 2 ;;
+esac
+
+case "${1:-up}" in
+    status|up|down) exec /bin/ubus call network.wireless "${1:-up}" "$target" ;;
+    reload)
+        /bin/ubus call network reload
+        exec /bin/ubus call network.wireless reconf "$target"
+        ;;
+    *) printf '%s\n' 'Usage: wifi [up|down|reload|status] [radio0|radio1]' >&2; exit 2 ;;
+esac

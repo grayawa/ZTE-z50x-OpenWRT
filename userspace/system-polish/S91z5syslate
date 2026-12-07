@@ -1,0 +1,42 @@
+#!/bin/sh
+set -u
+
+/usr/bin/ucode - << 'EOF'
+import * as fs from 'fs';
+import * as uci from 'uci';
+
+const cur = uci.cursor('/etc/config');
+
+cur.foreach('system', 'led', function(s) {
+	let sysfs = s.sysfs;
+	if (!sysfs)
+		return;
+	let base = '/sys/class/leds/' + sysfs;
+	if (!fs.stat(base + '/trigger'))
+		return;
+	let trig = s.trigger ?? 'none';
+	fs.writefile(base + '/trigger', trig + '\n');
+	if (trig == 'netdev' && s.dev) {
+		fs.writefile(base + '/device_name', s.dev + '\n');
+		let modes = type(s.mode) == 'array' ? s.mode : split(s.mode ?? '', /\s+/);
+		let mode_str = join(' ', modes);
+		fs.writefile(base + '/link', (index(mode_str, 'link') >= 0 ? '1' : '0') + '\n');
+		fs.writefile(base + '/tx', (index(mode_str, 'tx') >= 0 ? '1' : '0') + '\n');
+		fs.writefile(base + '/rx', (index(mode_str, 'rx') >= 0 ? '1' : '0') + '\n');
+	} else if (trig == 'none' && s.default != null) {
+		fs.writefile(base + '/brightness', (s.default == '1' || s.default === 1 || s.default === true ? '1' : '0') + '\n');
+	}
+});
+EOF
+
+ntp_en=$(/sbin/uci -q get system.ntp.enabled 2>/dev/null || echo 1)
+if [ "$ntp_en" = 1 ] && [ -x /usr/sbin/ntpd ]; then
+	servers=$(/sbin/uci -q get system.ntp.server 2>/dev/null || true)
+	[ -n "$servers" ] || servers="ntp.aliyun.com cn.pool.ntp.org 0.openwrt.pool.ntp.org 1.openwrt.pool.ntp.org"
+	args="-n -N"
+	for s in $servers; do
+		args="$args -p $s"
+	done
+	/bin/ubus -t 3 call service set "{\"name\":\"z5ntpd\",\"instances\":{\"instance1\":{\"command\":[\"/bin/sh\",\"-c\",\"exec /usr/sbin/ntpd $args >/dev/null 2>&1\"],\"respawn\":[\"3600\",\"5\",\"5\"]}}}" >/dev/null 2>&1 || true
+fi
+exit 0

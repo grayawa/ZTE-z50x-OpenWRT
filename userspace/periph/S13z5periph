@@ -1,0 +1,15 @@
+#!/bin/sh
+set -u
+[ -r /usr/share/z500/periph/modules.json ] || exit 0
+for m in gpio-generic gpio-zx279128s led-class leds-gpio ledtrig-timer ledtrig-heartbeat ledtrig-netdev input-core evdev gpio_keys_polled zx279128s_thermal nls_base usb-common usbcore xhci-hcd xhci-plat-hcd dwc3 dwc3-generic-plat scsi_common scsi_mod sd_mod usb-storage nls_cp437 nls_iso8859-1 nls_utf8 fat vfat; do
+    p=/lib/modules/6.18.55/z500-periph/${m}.ko
+    [ -f "$p" ] || continue
+    /usr/bin/ucode -e '
+        import * as fs from "fs";
+        let mod = replace(ARGV[0], "-", "_");
+        let loaded = fs.readfile("/proc/modules") ?? "";
+        exit(index(loaded, mod + " ") == 0 || index(loaded, "\n" + mod + " ") >= 0 ? 0 : 1);
+    ' "$m" && continue
+    /usr/libexec/z500/finit-module "$p" || true
+done
+exit 0

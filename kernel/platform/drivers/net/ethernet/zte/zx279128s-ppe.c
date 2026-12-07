@@ -499,10 +499,24 @@ err_free:
 static void zx_ppe_entry_remove(struct zx_eth_adapter *adapter,
 				struct zx_ppe_entry *e)
 {
-	zx_pp_write(adapter, ZX_CLA_BASE,
-		    e->hash < ZX_PPE_HASH0_SIZE ? ZX_CLA_HASH0 : ZX_CLA_HASH1,
-		    e->hash % ZX_PPE_HASH0_SIZE, NULL, 0);
-	zx_pp_write(adapter, ZX_CLA_BASE, ZX_CLA_AGING, e->hash, NULL, 0);
+	int ret;
+
+	ret = zx_pp_write(adapter, ZX_CLA_BASE,
+			  e->hash < ZX_PPE_HASH0_SIZE ? ZX_CLA_HASH0 : ZX_CLA_HASH1,
+			  e->hash % ZX_PPE_HASH0_SIZE, NULL, 0);
+	if (ret) {
+		adapter->ppe_del_fail++;
+		dev_warn_ratelimited(adapter->dev,
+				     "ppe hash clear failed slot=%u ret=%d\n",
+				     e->hash, ret);
+	}
+	ret = zx_pp_write(adapter, ZX_CLA_BASE, ZX_CLA_AGING, e->hash, NULL, 0);
+	if (ret) {
+		adapter->ppe_del_fail++;
+		dev_warn_ratelimited(adapter->dev,
+				     "ppe aging clear failed slot=%u ret=%d\n",
+				     e->hash, ret);
+	}
 	clear_bit(e->hash, adapter->ppe_hash_used);
 	clear_bit(e->flow, adapter->ppe_flow_used);
 	clear_bit(e->nh, adapter->ppe_nh_used);
@@ -537,6 +551,7 @@ static int zx_ppe_flow_stats(struct zx_eth_adapter *adapter,
 	if (zx_pp_read_word0(adapter, ZX_CLA_BASE, ZX_CLA_AGING, e->hash, &hit))
 		return -ETIMEDOUT;
 	if (hit & 1) {
+		adapter->ppe_hits++;
 		f->stats.lastused = jiffies;
 		zx_pp_write(adapter, ZX_CLA_BASE, ZX_CLA_AGING, e->hash, NULL, 0);
 	}

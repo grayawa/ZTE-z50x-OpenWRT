@@ -1169,9 +1169,10 @@ static int zx_eth_dma_state_show(struct seq_file *s, void *data)
 	seq_printf(s, "rx_alias=%u rx_nobuf=%u rx_rel_fail=%u rx_bad=%u\n",
 		   adapter->rx_alias_cnt, adapter->rx_nobuf_cnt,
 		   adapter->rx_rel_fail, adapter->rx_bad_cnt);
-	seq_printf(s, "ppe_active=%u ppe_flows=%u ppe_add_skip=%u ppe_add_fail=%u\n",
+	seq_printf(s, "ppe_active=%u ppe_flows=%u ppe_add_skip=%u ppe_add_fail=%u ppe_hits=%u ppe_del_fail=%u\n",
 		   adapter->ppe_active, adapter->ppe_count,
-		   adapter->ppe_add_skip, adapter->ppe_add_fail);
+		   adapter->ppe_add_skip, adapter->ppe_add_fail,
+		   adapter->ppe_hits, adapter->ppe_del_fail);
 	seq_printf(s, "sw_members=%#x sw_fdb_deleted=%u\n",
 		   adapter->sw_members,
 		   adapter->sw_fdb_deleted);
@@ -1198,6 +1199,23 @@ static int zx_eth_dma_state_show(struct seq_file *s, void *data)
 		seq_printf(s, "rxq%d count=%u consumed=%u\n", i,
 			   readl(adapter->base + ZX_DMA_RX_QUEUE_CNT(i)) & 0xffff,
 			   READ_ONCE(adapter->rx_cur_idx[i]));
+	mutex_lock(&adapter->mib_lock);
+	for (i = 0; i < ZX_NUM_PORTS; i++) {
+		struct net_device *dev = adapter->ports[i];
+		struct zx_eth_priv *priv;
+
+		if (!dev)
+			continue;
+		priv = netdev_priv(dev);
+		zx_mib_update(priv);
+		seq_printf(s, "port%d name=%s hw_rx_ucast=%llu hw_rx_octets=%llu hw_tx_frames=%llu hw_tx_octets=%llu\n",
+			   i, dev->name,
+			   priv->mib[ZX_MIB_RX_UCAST],
+			   priv->mib[ZX_MIB_RX_OCTETS],
+			   priv->mib[ZX_MIB_TX_FRAMES],
+			   priv->mib[ZX_MIB_TX_OCTETS]);
+	}
+	mutex_unlock(&adapter->mib_lock);
 	rtnl_unlock();
 
 	return 0;
@@ -1371,7 +1389,8 @@ static int zx_eth_probe(struct platform_device *pdev)
 		netdev->netdev_ops = &zx_netdev_ops;
 		netdev->ethtool_ops = &zx_ethtool_ops;
 		netdev->pcpu_stat_type = NETDEV_PCPU_STAT_DSTATS;
-		/* No hardware flow-offload feature advertised by this RAM candidate. */
+		netdev->hw_features |= NETIF_F_HW_TC;
+		netdev->features |= NETIF_F_HW_TC;
 
 		netdev->min_mtu    = 68;
 		netdev->max_mtu    = 1500;

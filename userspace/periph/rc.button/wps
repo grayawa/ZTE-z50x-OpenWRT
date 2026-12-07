@@ -1,0 +1,3 @@
+#!/bin/sh
+logger -t button "wps button action=${ACTION} seen=${SEEN}"
+exit 0

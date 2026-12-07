@@ -346,6 +346,8 @@ struct zx_eth_adapter {
 	u32			ppe_count;
 	u32			ppe_add_skip;	/* flows the hardware cannot take */
 	u32			ppe_add_fail;	/* no free entry, access timeout */
+	u32			ppe_hits;
+	u32			ppe_del_fail;
 
 	/* Hardware LAN switching between the ports of one Linux bridge */
 	spinlock_t		trap_lock;	/* zx_update_traps() */
