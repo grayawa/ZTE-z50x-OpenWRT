@@ -22,7 +22,7 @@
 - **硬件 L2 交换机**：`zx279128s-switch`（`CONFIG_NET_SWITCHDEV=y`，`sw_members=0x14`）。
 - **GPIO / LED / 按键**：6 组 `gpio@94407000..94407140`、`red:status` / `green:status` / `blue:status`（配置 `green:status`=`netdev wan link`、`blue:status`=`netdev wan tx rx`、`red:status`=`none/off`）、轮询按键 `reset` / `wps` 与 `etc/hotplug.json` `/etc/rc.button/{reset,wps}`。
 - **片上温度与 LuCI 卡片**：`zx279128s_thermal.c` + `hwmon0`，并通过 `26_thermal.js` 与授予 `/sys/devices/virtual/thermal/thermal_zone0/*` 规范路径权限的 `rpcd` ACL 在 LuCI 简体中文界面读取 `thermal_zone0/temp`（实测 `60.0 °C`–`64.6 °C`）。
-- **USB 3.0 与网络协议**：DWC3 主控（`usb1`/`usb2`）、`usb-storage` / `vfat`、IPv6 ULA/PD（`odhcpd`）及模块化 PPP / PPPoE 链（`pppd 2.5.2` + `pppoe.so` + `/dev/ppp`）。
+- **SoC 控制器驱动验证与网络协议**：SoC 片上 DWC3 USB xHCI 控制器（`usb@9100000`）已完成 `usb1`（480 Mbps）/ `usb2`（5000 Mbps SuperSpeed）根集线器与 `usb-storage`/`vfat` 加载验证（**说明：ZTE ZXHN Z500 整机外壳无物理 USB 接口**，相关驱动作为 ZX279128S SoC 参考保留给带物理口板型）；IPv6 ULA/PD（`odhcpd`）及模块化 PPP / PPPoE 链（`pppd 2.5.2` + `pppoe.so` + `/dev/ppp`）均已就绪。
 
 ### 4. 双频无线与日常易用性（已测边界）
 

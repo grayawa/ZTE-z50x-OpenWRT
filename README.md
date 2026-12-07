@@ -11,9 +11,19 @@
 | 板端独立升级 | Ed25519 `usign` 公钥验签 + `procd`/`upgraded`/`stage2` chroot + 内核 `slot2_image`/`slot2_commit` 原子写回及 161 块保护区核验 |
 | 用户态与标准 `netifd` | OpenWrt `25.12.6` (`arm_cortex-a9`, `85` 个已装 APK) + 标准 `netifd` 控制面（`dhcp`/`dhcpv6`/`ppp`/`pppoe`/`static`、`odhcp6c`、`jsonfilter`、`ucitrack`、`ipcalc`）+ 简体中文 LuCI + `firewall4` (`table inet fw4`) |
 | NPU 硬件流卸载 | PPE + `flowtable ft`（`lan1`, `lan2`, `wan`），在标准 `netifd` + `fw4` 下实测下行 **923.18 Mbps** / 上行 **676.73 Mbps**（M6 120 s 烤机达 **931.05 / 785.61 Mbps**，`>99.96%` 硬件旁路、`softirq <= 0.4%`） |
-| 硬件交换机与外设 | `zx279128s-switch`（`sw_members=0x14`）、6 组 GPIO、三色状态 LED（`netdev` `wan` 触发）、`reset`/`wps` 按键 + `hotplug.json`、片上温度/hwmon（LuCI `/ubus` 首页温度卡片）、DWC3 USB 3.0 + `vfat` |
+| 硬件交换机与板载外设 | `zx279128s-switch`（`sw_members=0x14`）、6 组 GPIO、三色状态 LED（`netdev` `wan` 触发）、`reset`/`wps` 按键 + `hotplug.json`、片上温度/hwmon（LuCI `/ubus` 首页温度卡片）；SoC DWC3 USB 控制器（`usb@9100000`）亦已完成驱动枚举验证（**Z500 外壳无物理 USB 接口**，供同 SoC 其他带 USB 口板型参考） |
 | 双频无线 | 5 GHz `MT7613BE` (`VHT80` / `WPA3-SAE` 混合加密，`max_ap=1`)；2.4 GHz `MT7603E` (`HT40+` / `WPA3-SAE` / 多 SSID `max_ap=3` / 802.11r FT / `ap_isolate`)，均经 LuCI `luci-rpc` 联动标准 `lan` 网桥 |
 | 系统日常化配置 | `CST-8` / `/tmp/localtime`（`TZif2`）、`/etc/resolv.conf` 自动联动上游 DNS、`procd` `ntpd` 自动校时、`S90z5tune` IRQ 绑核与 RPS |
+
+## 硬件规格与板级边界
+
+- **SoC 与闪存**：Sanechips / 中兴微 ZX279128S 双核 ARMv7 Cortex-A9 + SPI-NAND `128 MiB`（`slot2` 内核块 `256–283`/头块 `383`、只读根块 `384–445`、`60 MiB` `z500-data` `mtd3` 块 `520–999`）。
+- **有线与无线**：3 个千兆网口（`WAN` + `LAN1` + `LAN2`）+ 硬件 L2 交换机 + NPU PPE；PCIe0 连接 `MT7613BE`（5 GHz）、PCIe1 连接 `MT7603E`（2.4 GHz）。
+- **GPIO / 按键 / 指示灯**：`red:status`=`gpio2:8`、`green:status`=`gpio0:8`、`blue:status`=`gpio0:12`（均低电平有效）；`reset`=`gpio0:6`、`wps`=`gpio0:10`。
+- **已知硬件边界与后续可选方向**：
+  - **无物理 USB 口**：ZX279128S 片上含 DWC3 xHCI（`usb@9100000`），但 ZTE ZXHN Z500 整机外壳未引出 USB 物理接口。
+  - **5 GHz 单 AP 限制**：实测 `MT7613BE` 所用 `mt7663_n9_v3.bin` 固件在 `mt76_connac_mcu_uni_add_dev` 上仅允许 `1` 个 AP VIF（`max_ap=1`），多 SSID 能力目前聚焦于 2.4 GHz `MT7603E`（`max_ap=3`）。
+  - **可选后续工作**：真实无线客户端多终端穿墙与 802.11r 漫游实测、片上硬件看门狗（Watchdog）接入 `procd`。
 
 ## 仓库结构
 

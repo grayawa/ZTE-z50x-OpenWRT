@@ -21,7 +21,7 @@ patch -p1 < kernel/patches/002-mt76-outer-io-lock.patch
 
    - 将 [`kernel/spi-mem-v11/`](../kernel/spi-mem-v11/) 的 SPI-MEM 只读保护、数据卷闸门与第二槽更新器接入内核构建，确保通过设备树 `/chosen/zte,package-rw-boot-token` 与块范围闸门限制写入区。
 2. **构建设备树与内核**：
-   - 以 [`kernel/zx279128s-z500-v11-periph.dts`](../kernel/zx279128s-z500-v11-periph.dts) 编译 `kernel.dtb`（按实际设备或局部管理规划设定 MAC 与引导令牌），将 [`kernel/z500-v11-periph.config`](../kernel/z500-v11-periph.config) 复制为 `.config`，在填入自建 `initramfs`（打包 [`kernel/early-init-v11/`](../kernel/early-init-v11/)、BusyBox、OpenWrt `25.12.6` 基础用户态与 [`userspace/maintenance/`](../userspace/maintenance/)）后使用 `ARCH=arm CROSS_COMPILE=arm-linux-gnueabi-` 编译 `zImage` + 追加 `uImage` 头与随内核编译模块（`mt76`、`ppp`、`usb/dwc3`、`gpio`/`leds`/`thermal`）。
+   - 以 [`kernel/zx279128s-z500-v11-periph.dts`](../kernel/zx279128s-z500-v11-periph.dts) 编译 `kernel.dtb`（按实际设备或局部管理规划设定 MAC 与引导令牌；注意设备树中的 `usb@9100000` 为 ZX279128S SoC 片上 DWC3 控制器节点，Z500 外壳未引出物理 USB 接口），将 [`kernel/z500-v11-periph.config`](../kernel/z500-v11-periph.config) 复制为 `.config`，在填入自建 `initramfs`（打包 [`kernel/early-init-v11/`](../kernel/early-init-v11/)、BusyBox、OpenWrt `25.12.6` 基础用户态与 [`userspace/maintenance/`](../userspace/maintenance/)）后使用 `ARCH=arm CROSS_COMPILE=arm-linux-gnueabi-` 编译 `zImage` + 追加 `uImage` 头与随内核编译模块（`mt76`、`ppp`、`usb/dwc3`、`gpio`/`leds`/`thermal`）。
 
 ## 3. 生成个人 `usign` 密钥并打包升级镜像
 

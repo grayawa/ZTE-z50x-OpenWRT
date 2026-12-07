@@ -4,7 +4,7 @@
 
 ## 当前 V11 基线文件
 
-- `zx279128s-z500-v11-periph.dts` / `z500-v11-periph.config`：序号 28 实机使用的设备树与内核选项。设备树中 `02:5a:50:00:00:*` 为局部管理测试 MAC，`zte,package-rw-boot-token` 已清零为 `"00000000000000000000000000000000"`，内核配置中 `CONFIG_INITRAMFS_SOURCE` 已清空。
+- `zx279128s-z500-v11-periph.dts` / `z500-v11-periph.config`：序号 28 实机使用的设备树与内核选项。设备树中 `02:5a:50:00:00:*` 为局部管理测试 MAC，`zte,package-rw-boot-token` 已清零为 `"00000000000000000000000000000000"`，内核配置中 `CONFIG_INITRAMFS_SOURCE` 已清空。`usb@9100000` 为 ZX279128S SoC 片上 DWC3 控制器节点（Z500 整机外壳无物理 USB 口）。
 - `patches/`：可直接应用到 Linux `6.18.55` 的标准统一补丁：
   - [`001-arm-l2c310-io-read-lock.patch`](patches/001-arm-l2c310-io-read-lock.patch)：为 L2C-310 增加 `CONFIG_CACHE_L2X0_IO_LOCK`、`outer_io_lock()` / `outer_io_unlock()` 与设备树属性 `zte,l2c-io-read-lock`。
   - [`002-mt76-outer-io-lock.patch`](patches/002-mt76-outer-io-lock.patch)：序列化 DesignWare PCIe 配置读与 MediaTek `mt76` MMIO / DMA 读操作，并为 `mt7615e` 增加 Z500 MT7663 芯片 ID 核验护栏。
