@@ -1,0 +1,16 @@
+#!/bin/sh /etc/rc.common
+
+START=20
+USE_PROCD=1
+
+start_service() {
+	/bin/ubus -t 3 call network reload >/dev/null 2>&1 || true
+}
+
+reload_service() {
+	/bin/ubus -t 3 call network reload >/dev/null 2>&1 || true
+}
+
+restart() {
+	reload_service
+}

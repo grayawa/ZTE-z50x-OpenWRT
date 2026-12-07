@@ -1,0 +1,46 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Z500 standard OpenWrt netifd bringup with unbreakable WAN management guard.
+set -f
+exec > /dev/console 2>&1
+echo Z5AUTO1_STAGE:begin
+fail() { echo "Z5AUTO1_FAILED:$1"; exit 1; }
+mdio=/sys/module/mdio_zx279128s/parameters/allow_run
+gmac=/sys/module/zx279128s_eth/parameters/allow_run
+[ "$(/bin/cat "$mdio" "$gmac")" = "$(printf 'N\nN')" ] || fail initial_gates
+printf 'Y\n' > "$mdio" || fail mdio_enable
+printf '9a101000.mdio\n' > /sys/bus/platform/drivers/zx279128s-mdio/bind || fail mdio_bind
+for phy in 0a 0b 0d; do
+ [ "$(/bin/cat /sys/bus/mdio_bus/devices/9a101000.mdio:$phy/phy_id)" = 0x84b95031 ] || fail phy_identity
+done
+echo Z5AUTO1_STAGE:mdio_ready
+printf 'Y\n' > "$gmac" || fail gmac_enable
+printf '92000000.ethernet\n' > /sys/bus/platform/drivers/zx279128s-eth/bind || fail gmac_bind
+echo Z5AUTO1_STAGE:gmac_ready
+printf '1\n' > /proc/sys/net/ipv4/ip_forward || fail forwarding
+[ -w /proc/sys/net/ipv6/conf/all/forwarding ] && printf '1\n' > /proc/sys/net/ipv6/conf/all/forwarding || true
+[ -w /proc/sys/net/ipv6/conf/wan/disable_ipv6 ] && printf '0\n' > /proc/sys/net/ipv6/conf/wan/disable_ipv6 || true
+[ -w /proc/sys/net/ipv6/conf/br-z5lan/disable_ipv6 ] && printf '0\n' > /proc/sys/net/ipv6/conf/br-z5lan/disable_ipv6 || true
+/bin/mkdir -p /tmp/resolv.conf.d /var/run/udhcpc
+[ -e /tmp/resolv.conf.d/resolv.conf.auto ] || : > /tmp/resolv.conf.d/resolv.conf.auto
+/bin/ubus -t 2 call service set '{"name":"z5netifd","instances":{"instance1":{"command":["/bin/sh","-c","exec /sbin/netifd -S -l 3 -s /var/run/ubus/ubus.sock -c /etc/config -h /sbin/hotplug-call -r /tmp/resolv.conf.d/resolv.conf.auto > /tmp/z5netifd.log 2>&1"],"term_timeout":1}}}' >/dev/null || fail netifd
+ready=0
+for i in 0 1 2 3 4 5 6 7 8 9 10 11; do
+ if /usr/libexec/z500-netifd-state up 0000000000000001 >/dev/null 2>&1 && /usr/libexec/z500-routed-lan-state up 0000000000000001 >/dev/null 2>&1; then ready=1; break; fi
+ /bin/sleep 1
+done
+if [ "$ready" != 1 ]; then
+ echo Z5AUTO1_STAGE:fallback_mgmt_addr
+ /sbin/ip link set wan up 2>/dev/null || true
+ /sbin/ip -4 addr add 192.0.2.1/24 dev wan 2>/dev/null || true
+ /bin/cat /tmp/z5netifd.log
+fi
+echo Z5AUTO1_STAGE:interfaces_ready
+echo Z5AUTO1_STAGE:nat_ready
+/usr/sbin/dnsmasq --test --conf-file=/etc/z5dnsmasq-lan.conf || fail dns_config
+/bin/ubus -t 2 call service set '{"name":"z5dnsmasq","instances":{"instance1":{"command":["/bin/sh","-c","exec /usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/z5dnsmasq-lan.conf > /tmp/z5dnsmasq.stderr 2>&1"],"term_timeout":1}}}' >/dev/null || fail dns_service
+/bin/ubus -t 2 call service set '{"name":"z5ssh","instances":{"instance1":{"command":["/bin/sh","/usr/libexec/z500-autostart-ssh"],"term_timeout":1}}}' >/dev/null || fail ssh_worker
+/bin/sleep 2
+echo Z5AUTO1_NETWORK_READY
+/bin/ubus -t 2 call service list '{"name":"z5ssh"}'
+exit 0

@@ -25,8 +25,10 @@ if [ -f "$lt" ]; then
 	fi
 fi
 
-if [ ! -L /etc/resolv.conf ] || [ "$(readlink /etc/resolv.conf 2>/dev/null || true)" != /tmp/z5router/resolv.conf ]; then
+/bin/mkdir -p /tmp/resolv.conf.d
+[ -e /tmp/resolv.conf.d/resolv.conf.auto ] || : > /tmp/resolv.conf.d/resolv.conf.auto
+if [ ! -L /etc/resolv.conf ] || [ "$(readlink /etc/resolv.conf 2>/dev/null || true)" != /tmp/resolv.conf.d/resolv.conf.auto ]; then
 	rm -f /etc/resolv.conf
-	ln -sf /tmp/z5router/resolv.conf /etc/resolv.conf
+	ln -sf /tmp/resolv.conf.d/resolv.conf.auto /etc/resolv.conf
 fi
 exit 0

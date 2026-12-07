@@ -168,7 +168,7 @@ if (radio.band == '2g') {
 	}
 }
 
-for (let retry = 0; retry < 10 && trim(fs.readfile('/tmp/z500-native-radio/reg-ready') ?? '') != 'CN'; retry++)
+for (let retry = 0; retry < 20 && trim(fs.readfile('/tmp/z500-native-radio/reg-ready') ?? '') != 'CN'; retry++)
 	system(['/bin/sleep', '1']);
 if (trim(fs.readfile('/tmp/z500-native-radio/reg-ready') ?? '') != 'CN')
 	fail('radio setup or regulatory domain unavailable');
@@ -221,7 +221,7 @@ for (let idx = 0; idx < length(interface_ids); idx++) {
 	let o = iface.config;
 	let enc = o.encryption;
 	if (o.mode != 'ap' || !(enc in ['psk2', 'psk2+ccmp', 'sae-mixed', 'sae']) ||
-	    length(o.network) != 1 || o.network[0] != 'z5lan2' ||
+	    length(o.network) != 1 || !(o.network[0] in ['lan', 'z5lan2']) ||
 	    type(o.ssid) != 'string' || length(o.ssid) < 1 || length(o.ssid) > 32)
 		fail('unsupported interface configuration');
 

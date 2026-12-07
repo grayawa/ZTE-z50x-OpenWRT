@@ -1,0 +1,16 @@
+config network
+	option init 'network'
+	list affects 'dhcp'
+	list affects 'firewall'
+
+config wireless
+	option init 'network'
+
+config firewall
+	option init 'firewall'
+
+config dhcp
+	option init 'odhcpd'
+
+config system
+	option init 'system'

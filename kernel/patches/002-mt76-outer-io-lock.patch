@@ -1,0 +1,224 @@
+From: Z500 OpenWrt Port
+Subject: [PATCH 2/2] dwc/mt76: serialize PCIe config & MMIO reads with outer_io_lock() + MT7663 guard
+
+--- a/drivers/pci/controller/dwc/pcie-designware.c
++++ b/drivers/pci/controller/dwc/pcie-designware.c
+@@ -1,3 +1,4 @@
++#include <asm/outercache.h>
+ // SPDX-License-Identifier: GPL-2.0
+ /*
+  * Synopsys DesignWare PCIe host controller driver
+@@ -340,7 +341,7 @@
+ }
+ EXPORT_SYMBOL_GPL(dw_pcie_find_ptm_capability);
+
+-int dw_pcie_read(void __iomem *addr, int size, u32 *val)
++static int dw_pcie_raw_read(void __iomem *addr, int size, u32 *val)
+ {
+ 	if (!IS_ALIGNED((uintptr_t)addr, size)) {
+ 		*val = 0;
+@@ -359,6 +360,14 @@
+ 	}
+
+ 	return PCIBIOS_SUCCESSFUL;
++}
++int dw_pcie_read(void __iomem *addr, int size, u32 *val)
++{
++	unsigned long flags = outer_io_lock();
++	int ret = dw_pcie_raw_read(addr, size, val);
++
++	outer_io_unlock(flags);
++	return ret;
+ }
+ EXPORT_SYMBOL_GPL(dw_pcie_read);
+
+--- a/drivers/pci/controller/dwc/pcie-designware-host.c
++++ b/drivers/pci/controller/dwc/pcie-designware-host.c
+@@ -21,6 +21,18 @@
+
+ #include "../../pci.h"
+ #include "pcie-designware.h"
++
++static int z500_dw_cfg_read(struct pci_bus *bus, unsigned int devfn,
++                            int where, int size, u32 *value)
++{
++	void __iomem *address = bus->ops->map_bus(bus, devfn, where);
++
++	if (!address) {
++		*value = ~0;
++		return PCIBIOS_DEVICE_NOT_FOUND;
++	}
++	return dw_pcie_read(address, size, value);
++}
+
+ static struct pci_ops dw_pcie_ops;
+ static struct pci_ops dw_pcie_ecam_ops;
+@@ -772,7 +784,7 @@
+ 	struct dw_pcie_ob_atu_cfg atu = { 0 };
+ 	int ret;
+
+-	ret = pci_generic_config_read(bus, devfn, where, size, val);
++	ret = z500_dw_cfg_read(bus, devfn, where, size, val);
+ 	if (ret != PCIBIOS_SUCCESSFUL)
+ 		return ret;
+
+@@ -852,13 +864,13 @@
+
+ static struct pci_ops dw_pcie_ops = {
+ 	.map_bus = dw_pcie_own_conf_map_bus,
+-	.read = pci_generic_config_read,
++	.read = z500_dw_cfg_read,
+ 	.write = pci_generic_config_write,
+ };
+
+ static struct pci_ops dw_pcie_ecam_ops = {
+ 	.map_bus = dw_pcie_ecam_conf_map_bus,
+-	.read = pci_generic_config_read,
++	.read = z500_dw_cfg_read,
+ 	.write = pci_generic_config_write,
+ };
+
+--- a/drivers/net/wireless/mediatek/mt76/mmio.c
++++ b/drivers/net/wireless/mediatek/mt76/mmio.c
+@@ -2,6 +2,18 @@
+ /*
+  * Copyright (C) 2016 Felix Fietkau <nbd@nbd.name>
+  */
++
++#include <linux/io.h>
++#include <asm/outercache.h>
++
++static inline u32 z500_mt76_readl(const void __iomem *address)
++{
++	unsigned long flags = outer_io_lock();
++	u32 result = readl(address);
++
++	outer_io_unlock(flags);
++	return result;
++}
+
+ #include "mt76.h"
+ #include "dma.h"
+@@ -11,7 +23,7 @@
+ {
+ 	u32 val;
+
+-	val = readl(dev->mmio.regs + offset);
++	val = z500_mt76_readl(dev->mmio.regs + offset);
+ 	trace_reg_rr(dev, offset, val);
+
+ 	return val;
+@@ -39,7 +51,12 @@
+ static void mt76_mmio_read_copy(struct mt76_dev *dev, u32 offset,
+ 				void *data, int len)
+ {
+-	__ioread32_copy(data, dev->mmio.regs + offset, DIV_ROUND_UP(len, 4));
++	u32 *dst = data;
++	u32 count = DIV_ROUND_UP(len, 4);
++	u32 i;
++
++	for (i = 0; i < count; i++)
++		dst[i] = z500_mt76_readl(dev->mmio.regs + offset + i * 4);
+ }
+
+ static int mt76_mmio_wr_rp(struct mt76_dev *dev, u32 base,
+--- a/drivers/net/wireless/mediatek/mt76/mt7603/mac.c
++++ b/drivers/net/wireless/mediatek/mt76/mt7603/mac.c
+@@ -1,4 +1,16 @@
+ // SPDX-License-Identifier: ISC
++
++#include <linux/io.h>
++#include <asm/outercache.h>
++
++static inline u32 z500_mt76_readl(const void __iomem *address)
++{
++	unsigned long flags = outer_io_lock();
++	u32 result = readl(address);
++
++	outer_io_unlock(flags);
++	return result;
++}
+
+ #include <linux/etherdevice.h>
+ #include <linux/timekeeping.h>
+@@ -1539,11 +1551,11 @@
+ 			continue;
+
+ 		prev_dma_idx = dev->tx_dma_idx[i];
+-		dma_idx = readl(&q->regs->dma_idx);
++		dma_idx = z500_mt76_readl(&q->regs->dma_idx);
+ 		dev->tx_dma_idx[i] = dma_idx;
+
+ 		if (dma_idx == prev_dma_idx &&
+-		    dma_idx != readl(&q->regs->cpu_idx))
++		    dma_idx != z500_mt76_readl(&q->regs->cpu_idx))
+ 			break;
+ 	}
+
+--- a/drivers/net/wireless/mediatek/mt76/dma.h
++++ b/drivers/net/wireless/mediatek/mt76/dma.h
+@@ -4,6 +4,17 @@
+  */
+ #ifndef __MT76_DMA_H
+ #define __MT76_DMA_H
++#include <linux/io.h>
++#include <asm/outercache.h>
++
++static inline u32 z500_mt76_dma_readl(const void __iomem *address)
++{
++	unsigned long flags = outer_io_lock();
++	u32 result = readl(address);
++
++	outer_io_unlock(flags);
++	return result;
++}
+
+ #define DMA_DUMMY_DATA			((void *)~0)
+
+@@ -56,7 +67,7 @@
+ 					       ((_q)->wed_regs +	\
+ 						_offset));		\
+ 	else								\
+-		_val = readl(&(_q)->regs->_field);			\
++		_val = z500_mt76_dma_readl(&(_q)->regs->_field);			\
+ 	_val;								\
+ })
+
+@@ -85,7 +96,7 @@
+ 				    ((_q)->wed_regs + _offset), &_val);	\
+ 		rcu_read_unlock();					\
+ 	} else {							\
+-		_val = readl(&(_q)->regs->_field);			\
++		_val = z500_mt76_dma_readl(&(_q)->regs->_field);			\
+ 	}								\
+ 	_val;								\
+ })
+@@ -108,7 +119,7 @@
+
+ #else
+
+-#define Q_READ(_q, _field)		readl(&(_q)->regs->_field)
++#define Q_READ(_q, _field)		z500_mt76_dma_readl(&(_q)->regs->_field)
+ #define Q_WRITE(_q, _field, _val)	writel(_val, &(_q)->regs->_field)
+
+ #endif
+--- a/drivers/net/wireless/mediatek/mt76/mt7615/mmio.c
++++ b/drivers/net/wireless/mediatek/mt76/mt7615/mmio.c
+@@ -1,3 +1,4 @@
++#include <linux/of.h>
+ // SPDX-License-Identifier: ISC
+ /* Copyright (C) 2020 MediaTek Inc. */
+
+@@ -206,6 +207,12 @@
+ 	dev->ops = ops;
+ 	mdev->rev = (mt76_rr(dev, MT_HW_CHIPID) << 16) |
+ 		    (mt76_rr(dev, MT_HW_REV) & 0xff);
++	if (map == mt7663e_reg_map && of_machine_is_compatible("zte,zxhn-z500") &&
++	    mt76_chip(mdev) != 0x7663) {
++		dev_err(pdev, "Z500_MT7663_INVALID_CHIP_ID %04x\n", mt76_chip(mdev));
++		ret = -ENODEV;
++		goto err_free_dev;
++	}
+ 	dev_dbg(mdev->dev, "ASIC revision: %04x\n", mdev->rev);
+
+ 	dev->bus_ops = dev->mt76.bus;

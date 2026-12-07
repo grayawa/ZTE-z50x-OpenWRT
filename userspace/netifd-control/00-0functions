@@ -1,0 +1,2 @@
+. /lib/functions.sh
+. /lib/config/uci.sh
