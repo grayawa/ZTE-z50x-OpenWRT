@@ -625,7 +625,7 @@ def cmd_restore_stock(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--telnet-host', default='192.168.1.1')
+    p.add_argument('--telnet-host', default='192.168.5.1')
     p.add_argument('--telnet-port', type=int, default=23)
     p.add_argument('--telnet-user', default='root')
     p.add_argument('--telnet-pass', default=None)

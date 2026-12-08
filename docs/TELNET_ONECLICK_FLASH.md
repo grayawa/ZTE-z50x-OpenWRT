@@ -10,8 +10,8 @@
 
 ## 1. 准备条件
 
-- **路由器**：ZTE ZXHN Z500，运行原厂固件且已开启 **root Telnet**（路由模式下默认管理地址通常为 `192.168.1.1`；若处于 Bridge / AP 模式或其他网段，可传 `--telnet-host <IP>`）。
-- **连接**：电脑网线直连路由器 **LAN1**（主机网卡配置同一网段静态地址，如 `192.168.1.2/24`）。
+- **路由器**：ZTE ZXHN Z500，运行原厂固件且已开启 **root Telnet**（原厂路由模式默认管理地址通常为 `192.168.5.1`；若处于 Bridge / AP 模式或其他网段，可传 `--telnet-host <实际IP>`）。
+- **连接**：电脑网线直连路由器 **LAN1**（建议同时为有线网卡配置 `192.168.5.2/24` 与 `192.168.1.2/24` 双静态 IP，或 Stage 1 完成后切至 `192.168.1.2/24` 接管 Stage 2 `192.168.1.1:8855`；若使用已发布的 `v1.0-rc1.zip` 请显式传 `--telnet-host 192.168.5.1 --stage1 z500-mtd-stage1.arm`）。
 - **主机环境**：Python `3.10+`（[`tools/z500_telnet_flash.py`](../tools/z500_telnet_flash.py) 仅使用 Python 标准库，无第三方依赖）。
 - **Release 载荷**：下载发布归档 `z500-universal-telnet-flasher-v1.0-rc1.zip` 并解压，校验 `SHA256SUMS.txt`，内含：
   - `z500_telnet_flash.py`（`28,585 B`，`cbc188542187f16242e28297ae72dc501972b8d6e06cc2c9d63eeebd134732c5`）
@@ -43,7 +43,7 @@
 
 - **BusyBox 1.17.2 无 `nc`/`dd`/`base64`/`sha256sum`**：备份切片回传按 RFC 1350 UDP `tftp -p` 优先、TCP `nc` 次选、纯 `hexdump -s -n` 兜底三级自动切换；文件校验由静态 `z500-mtd-stage1` 完成。
 - **Linux 4.1 `mtdchar` `fsync(-EINVAL)`**：原厂内核字符设备 `/dev/mtd0` 对 `fsync()` 返回 `-EINVAL`，Stage 1 对版本页提交改为全页/全块回读逐字节核验而非依赖 `fsync` 返回值。
-- **Bridge / AP 模式原厂 IP**：原厂若运行于桥接或 AP 模式，直接传 `--telnet-host <实际IP>` 完成 Stage 1 备份与刷写，重启进 Stage 2 后固定在 `lan1`/`lan2` 的 `192.168.1.1:8855` 完成配网。
+- **原厂默认地址与 Bridge / AP 模式**：原厂路由模式默认地址为 `192.168.5.1`，而 OpenWrt Stage 2 配网与默认后台固定在 `lan1`/`lan2` 的 `192.168.1.1`（端口 `8855`/`80`）；原厂若为非默认网段或桥接模式，传 `--telnet-host <实际IP>` 完成 Stage 1 后切换/保留 `192.168.1.2/24` 即可接入 Stage 2。
 
 ## 3. 使用命令
 

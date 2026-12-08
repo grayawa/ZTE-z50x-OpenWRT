@@ -28,13 +28,19 @@
 
 ### 2. 电脑网卡 IP 配置
 
-- **情况 A（常见原厂路由模式）**：原厂路由器地址为 `192.168.1.1`。请把电脑有线网卡设为同一网段静态 IP：
-  - IP 地址：`192.168.1.2`
-  - 子网掩码：`255.255.255.0`
-  - 默认网关：可留空或填 `192.168.1.1`
-- **情况 B（原厂处于 Bridge / AP 模式或自定义 IP）**：
-  1. 先把电脑有线网卡设为与当前原厂管理 IP 同网段的静态地址，后续命令通过 `--telnet-host <原厂IP>` 完成 Stage 1 备份与刷写。
-  2. 当 Stage 1 刷写完成、路由器重启进入 **Stage 2 配网模式** 时，路由器会在 `lan1`/`lan2`（`br-lan`）固定监听 **`192.168.1.1:8855`**。此时如果电脑网卡仍不在 `192.168.1.0/24`，请在等待 Stage 2 期间立即将电脑静态 IP 改回 **`192.168.1.2 / 255.255.255.0`**，脚本即可自动连接 `192.168.1.1:8855` 完成后续配网。
+ZTE ZXHN Z500 在 **刷机前（原厂系统）** 与 **刷机后（OpenWrt）** 的默认网段不同：
+- **原厂路由模式默认管理地址**：`192.168.5.1`
+- **OpenWrt Stage 2 配网与默认 LuCI 后台地址**：`192.168.1.1`
+
+因此推荐按下面两种方式之一配置电脑有线网卡：
+
+- **方式 1（最省心：给电脑有线网卡同时绑定双网段静态 IP）**：
+  - 同时添加 **`192.168.5.2 / 255.255.255.0`**（用于 Stage 1 连原厂 Telnet `192.168.5.1`）和 **`192.168.1.2 / 255.255.255.0`**（用于 Stage 2 自动连接 `192.168.1.1:8855`），全程无需中途改 IP：
+    - Windows：控制面板 → 网络和共享中心 → 以太网属性 → IPv4 → 使用下面的 IP（填 `192.168.5.2` / `255.255.255.0`）→ 点“高级” → IP 地址栏“添加” `192.168.1.2` / `255.255.255.0`。
+    - Linux：`sudo ip addr add 192.168.5.2/24 dev <网卡> && sudo ip addr add 192.168.1.2/24 dev <网卡>`
+- **方式 2（单 IP 途中切换 / 或原厂处于 Bridge/AP 模式）**：
+  1. 先把电脑有线网卡设为与原厂管理 IP 同网段的静态地址（默认原厂为 `192.168.5.2 / 255.255.255.0`；若处于 Bridge/AP 模式则设为与对应原厂 IP 同网段，并传 `--telnet-host <原厂IP>`）执行 Stage 1 备份与刷写。
+  2. 当 Stage 1 刷写完成、路由器重启进入 **Stage 2 配网模式** 时，路由器会在 `lan1`/`lan2`（`br-lan`）固定监听 **`192.168.1.1:8855`**。此时在脚本等待 Stage 2 期间立即把电脑静态 IP 改设（或保留为）**`192.168.1.2 / 255.255.255.0`**，脚本即可自动连接 `192.168.1.1:8855` 完成后续配网。
 
 ### 3. 安装 Python 环境
 
@@ -61,7 +67,7 @@
 ## 三、四步完整刷机流程
 
 > [!IMPORTANT]
-> 当前发布的 `z500-universal-telnet-flasher-v1.0-rc1.zip` 解压后，脚本和 `z500-mtd-stage1.arm` 位于同一目录下，而脚本默认值寻找的是 `ROOT/z500-mtd-stage1.arm`；**为保证兼容性，在解压目录执行以下所有命令时，请务必显式带上 `--stage1 z500-mtd-stage1.arm`**。
+> 已发布的 `z500-universal-telnet-flasher-v1.0-rc1.zip` 内，脚本默认 `--telnet-host` 为 `192.168.1.1` 且默认寻找上级目录的 `z500-mtd-stage1.arm`。**因此使用 `v1.0-rc1.zip` 时，以下所有命令请保留 `--telnet-host 192.168.5.1 --stage1 z500-mtd-stage1.arm`**（仓库最新 `tools/z500_telnet_flash.py` 已将默认地址改为 `192.168.5.1` 并优先查找同目录 `z500-mtd-stage1.arm`）。如果你的原厂是 Bridge/AP 模式或其他 IP，请将 `192.168.5.1` 替换为实际 IP。
 
 ### 第一步：解压并校验文件完整性
 
@@ -98,14 +104,14 @@ Get-FileHash * -Algorithm SHA256 | Format-Table Hash, @{N='Name';E={Split-Path $
 
 ### 第二步：无害预检（不擦写任何闪存）
 
-先运行一次 `check`，检查目标机的闪存坏块、原厂 Slot 1 完整性以及块 `520–999` 状态（将 `<USER>` 和 `<PASS>` 替换为你的原厂 Telnet 账号密码；如果原厂不是 `192.168.1.1`，附加 `--telnet-host <原厂IP>`）：
+先运行一次 `check`，检查目标机的闪存坏块、原厂 Slot 1 完整性以及块 `520–999` 状态（将 `<USER>` 和 `<PASS>` 替换为你的原厂 Telnet 账号密码；如果原厂管理地址不是 `192.168.5.1`，修改 `--telnet-host`）：
 
 ```sh
 # Linux / macOS
-python3 z500_telnet_flash.py --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> check
+python3 z500_telnet_flash.py --telnet-host 192.168.5.1 --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> check
 
 # Windows PowerShell
-python .\z500_telnet_flash.py --stage1 .\z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> check
+python .\z500_telnet_flash.py --telnet-host 192.168.5.1 --stage1 .\z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> check
 ```
 
 正常会打印类似如下 JSON：
@@ -141,13 +147,13 @@ python .\z500_telnet_flash.py --stage1 .\z500-mtd-stage1.arm --telnet-user <USER
 
 ```sh
 # Linux / macOS
-python3 z500_telnet_flash.py --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash \
+python3 z500_telnet_flash.py --telnet-host 192.168.5.1 --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash \
   --kernel kernel.uImage \
   --bundle z500-rootfs-bundle.tar.gz \
   --download-mt76-fw
 
 # Windows PowerShell
-python .\z500_telnet_flash.py --stage1 .\z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash `
+python .\z500_telnet_flash.py --telnet-host 192.168.5.1 --stage1 .\z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash `
   --kernel .\kernel.uImage `
   --bundle .\z500-rootfs-bundle.tar.gz `
   --download-mt76-fw
@@ -157,13 +163,13 @@ python .\z500_telnet_flash.py --stage1 .\z500-mtd-stage1.arm --telnet-user <USER
 
 ```sh
 # Linux / macOS
-python3 z500_telnet_flash.py --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash \
+python3 z500_telnet_flash.py --telnet-host 192.168.5.1 --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash \
   --kernel kernel.uImage \
   --bundle z500-rootfs-bundle.tar.gz \
   --mt76-fw-dir ./mt76-fw
 
 # Windows PowerShell
-python .\z500_telnet_flash.py --stage1 .\z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash `
+python .\z500_telnet_flash.py --telnet-host 192.168.5.1 --stage1 .\z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> flash `
   --kernel .\kernel.uImage `
   --bundle .\z500-rootfs-bundle.tar.gz `
   --mt76-fw-dir .\mt76-fw
@@ -171,7 +177,7 @@ python .\z500_telnet_flash.py --stage1 .\z500-mtd-stage1.arm --telnet-user <USER
 
 常用补充参数（按需组合添加到上面命令末尾）：
 - `--allow-existing-data`：当预检返回 `"data_blank": false`，且你确认不需要保留块 `520–999` 旧数据时必须加上；脚本会调用 `wipe-data-hdr` 清除旧数据头并重格式化 `z500-data`。
-- `--telnet-host <原厂IP>`：原厂管理地址不是 `192.168.1.1` 时使用（Stage 2 仍默认连接 `192.168.1.1:8855`）。
+- `--telnet-host <原厂IP>`：原厂管理地址不是 `192.168.5.1`（如 Bridge/AP 模式）时替换为此项（Stage 2 仍默认连接 `192.168.1.1:8855`）。
 - `--backup-dir ./my-z500-backup`：指定原厂全部分区备份保存目录（默认自动生成 `z500-backup-<时间戳>`）。
 - `--use-existing-backup ./my-z500-backup`：若前一步已完整跑过备份，想跳过重复传输直接重刷时可传入该目录，脚本会重新逐片校验 SHA-256 后继续刷写。
 
@@ -255,7 +261,7 @@ z500-restore-stock
 - **在原厂 Telnet 下（如果曾切回原厂但想清理 Slot 2 标记）**：
 
 ```sh
-python3 z500_telnet_flash.py --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> restore-stock
+python3 z500_telnet_flash.py --telnet-host 192.168.5.1 --stage1 z500-mtd-stage1.arm --telnet-user <USER> --telnet-pass <PASS> restore-stock
 ```
 
 ---
@@ -270,7 +276,7 @@ python3 z500_telnet_flash.py --stage1 z500-mtd-stage1.arm --telnet-user <USER> -
    - 当电脑只接了 Z500 LAN1 且没有其他上网出口时，无法使用 `--download-mt76-fw`。请改用前文“准备步骤”中的方案二，提前下好 3 个 `.bin` 放入目录并使用 `--mt76-fw-dir <目录>`。
 4. **提示 `Blocks 520..999 are not blank; pass --allow-existing-data to overwrite`**
    - 目标机此前写入过 `520–999` 块区间数据（例如原厂残留或之前曾测试刷写过）。确认这些旧数据无需保留后，在 `flash` 命令末尾加上 `--allow-existing-data` 即可。
-5. **原厂是 Bridge / AP 模式，Stage 1 重启后一直卡在 `Waiting for OpenWrt Stage-2 provisioner on http://192.168.1.1:8855`**
-   - Stage 2 初始化配网强制把路由器 `lan1`/`lan2` 设在 `192.168.1.1/24`，不继承原厂桥接网段 IP。请确保此时电脑网卡已改成 `192.168.1.2/24`（不要依赖主路由 DHCP）。若不小心错过等待超时，无需重传 backup，只需要插好 `192.168.1.2/24` 直连 LAN1、重启路由（仍停留在 Stage 2）或携带 `--use-existing-backup` 重试即可。
+5. **Stage 1 重启后一直卡在 `Waiting for OpenWrt Stage-2 provisioner on http://192.168.1.1:8855`**
+   - 原厂管理 IP 默认是 `192.168.5.1`（或 Bridge/AP 网段），而 **Stage 2 初始化配网强制把路由器 `lan1`/`lan2` 设在 `192.168.1.1/24`**。如果电脑只配置了 `192.168.5.2/24`（未同时加 `192.168.1.2/24`），重启后就会跨网段连不上 `192.168.1.1:8855`。请给电脑有线网卡添加 `192.168.1.2/24`（不要依赖主路由 DHCP）。若不小心错过等待超时，无需重传 backup，只需要配好 `192.168.1.2/24` 直连 LAN1、重启路由（仍停留在 Stage 2）或携带 `--use-existing-backup` 重试即可。
 6. **刷写中途万一断电怎么办？**
    - 只要处于 **Stage 1** 写 `kernel.uImage` 期间断电（尚未提交块 `383`），重启会自动回到原厂 Slot 1；若在 **Stage 2** 写入根文件期间断电，因为 `z500-data` 未封存且首次建卷未完成，重启后会重新停留在 Stage 2 配网状态（`192.168.1.1:8855`），使用 `--use-existing-backup` 重新配网或直接上电恢复即可。
