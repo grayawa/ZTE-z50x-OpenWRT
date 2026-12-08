@@ -29,11 +29,11 @@
 
 - [`kernel/platform/`](kernel/platform/) Linux `6.18.55` ZX279128S 平台入口、SMP、时钟、PPE 以太网、交换机、GPIO、PCIe/PHY 及片上温度驱动源码。
 - [`kernel/patches/`](kernel/patches/) 独立可复现的 [`001-arm-l2c310-io-read-lock.patch`](kernel/patches/001-arm-l2c310-io-read-lock.patch)（L2C-310 互连锁）与 [`002-mt76-outer-io-lock.patch`](kernel/patches/002-mt76-outer-io-lock.patch)（DesignWare PCIe / `mt76` 读锁与 MT7663 校验）补丁。
-- [`kernel/spi-mem-v11/`](kernel/spi-mem-v11/) 与 [`kernel/early-init-v11/`](kernel/early-init-v11/) V11 SPI-MEM 控制器、包区日志闸门、`60 MiB` `z500-data`、`slot2` 在线更新器及早期 `init` 启动源码。
-- [`kernel/zx279128s-z500-v11-periph.dts`](kernel/zx279128s-z500-v11-periph.dts) 与 [`kernel/z500-v11-periph.config`](kernel/z500-v11-periph.config) 序号 28 实机候选设备树（演示 MAC 与清零令牌）与内核配置。
-- [`userspace/`](userspace/) 板端独立 `sysupgrade`、`z500-maintenance`、`z500-firstboot`、`z500-netifd-control`（`S20network`/`ucitrack`/`25-z5fw4`/`ipcalc`）、`z500-mac80211.sh`、`hotplug.json`、`S90z5tune`、`S14z5system`/`S91z5syslate` 与 LuCI 温度组件源码。
-- [`tools/`](tools/) 与 [`tests/`](tests/) 离线配置计划、布局模型与 `sysupgrade` 打包工具及单元测试；另保留早期 [`kernel/zx279128s-z500-v5.dts`](kernel/zx279128s-z500-v5.dts) 与 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) 作为 V5 最小基线参考。
-- [验收记录](docs/VALIDATION.md)、[构建与刷机指南](docs/FLASHING_AND_BUILD.md) 与 [内核说明](kernel/README.md) 提供复核与复现入口。
+- [`kernel/spi-mem-v11/`](kernel/spi-mem-v11/) 与 [`kernel/early-init-v11/`](kernel/early-init-v11/) V11 SPI-MEM 控制器、包区日志闸门、`60 MiB` `z500-data`、`slot2` 在线更新器及早期 `init` 启动源码；[`kernel/spi-mem-universal/`](kernel/spi-mem-universal/) 与 [`kernel/early-init-universal/`](kernel/early-init-universal/) 为通用 Telnet 一键刷机包使用的动态校准/RO 布局实现。
+- [`kernel/zx279128s-z500-v11-periph.dts`](kernel/zx279128s-z500-v11-periph.dts) 与 [`kernel/z500-v11-periph.config`](kernel/z500-v11-periph.config) 序号 28 实机候选设备树与内核配置；[`kernel/zx279128s-z500-universal.dts`](kernel/zx279128s-z500-universal.dts) 与 [`kernel/z500-universal.config`](kernel/z500-universal.config) 为通用一机一卡配置。
+- [`userspace/`](userspace/) 板端独立 `sysupgrade`、`z500-maintenance`、`z500-firstboot`、`z500-netifd-control`（`S20network`/`ucitrack`/`25-z5fw4`/`ipcalc`）、`z500-mac80211.sh`、`hotplug.json`、`S90z5tune`、`S14z5system`/`S91z5syslate`、LuCI 温度组件，以及通用刷写脚本（[`userspace/universal/`](userspace/universal/)）。
+- [`tools/`](tools/) 与 [`tests/`](tests/) 离线配置计划、布局模型、Telnet 一键刷写工具（[`tools/z500_telnet_flash.py`](tools/z500_telnet_flash.py) / [`tools/stage1/z500-mtd-stage1.c`](tools/stage1/z500-mtd-stage1.c)）与 `sysupgrade` 打包工具及单元测试；另保留早期 [`kernel/zx279128s-z500-v5.dts`](kernel/zx279128s-z500-v5.dts) 与 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) 作为 V5 最小基线参考。
+- [验收记录](docs/VALIDATION.md)、[Telnet 一键刷机与回退指南](docs/TELNET_ONECLICK_FLASH.md)、[构建与刷机指南](docs/FLASHING_AND_BUILD.md) 与 [内核说明](kernel/README.md) 提供复核与复现入口。
 
 运行离线单元测试：
 

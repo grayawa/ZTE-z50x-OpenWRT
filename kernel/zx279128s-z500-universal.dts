@@ -1,0 +1,481 @@
+/dts-v1/;
+
+/ {
+	model = "ZTE ZXHN Z500 (OpenWrt Universal)";
+	compatible = "zte,zxhn-z500", "zte,zx279128s";
+	#address-cells = <0x01>;
+	#size-cells = <0x01>;
+
+	aliases {
+		serial0 = "/soc/serial@94404000";
+	};
+
+	chosen {
+		bootargs = "console=ttyAMA0,115200n8 rdinit=/init loglevel=7";
+		stdout-path = "serial0:115200n8";
+	};
+
+	cpus {
+		#address-cells = <0x01>;
+		#size-cells = <0x00>;
+		enable-method = "zte,zx279128s-smp";
+
+		cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a9";
+			reg = <0x00>;
+			next-level-cache = <0x01>;
+		};
+
+		cpu@1 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a9";
+			reg = <0x01>;
+			next-level-cache = <0x01>;
+		};
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x40000000 0x8000000>;
+	};
+
+	oscillator {
+		compatible = "fixed-clock";
+		#clock-cells = <0x00>;
+		clock-frequency = <0x17d7840>;
+		phandle = <0x04>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <0x01>;
+		#size-cells = <0x01>;
+		interrupt-parent = <0x02>;
+		ranges;
+
+		pinctrl@94200000 {
+			compatible = "zte,zx279128s-pinmux", "pinctrl-single";
+			reg = <0x94200000 0x10>;
+			#pinctrl-cells = <0x02>;
+			pinctrl-single,bit-per-mux;
+			pinctrl-single,register-width = <0x20>;
+			pinctrl-single,function-mask = <0x01>;
+
+			pcie0-pins {
+				phandle = <0x33>;
+				pinctrl-single,bits = <0x0c 0x00 0x4000>;
+			};
+
+			pcie1-pins {
+				phandle = <0x34>;
+				pinctrl-single,bits = <0x0c 0x00 0x02>;
+			};
+		};
+
+		clock-controller@94100000 {
+			compatible = "zte,zx279128s-crm2", "syscon";
+			reg = <0x94100000 0x1000>;
+			#clock-cells = <0x01>;
+			#reset-cells = <0x01>;
+			phandle = <0x30>;
+		};
+
+		pcie@f000000 {
+			compatible = "zte,zx279128s-pcie";
+			reg = <0xf000000 0x4000 0x9500000 0x1000 0x1c000000 0x10000>;
+			reg-names = "dbi", "ctrl", "config";
+			#address-cells = <0x03>;
+			#size-cells = <0x02>;
+			device_type = "pci";
+			bus-range = <0x00 0xff>;
+			ranges = <0x82000000 0x00 0x10000000 0x10000000 0x00 0x8000000>;
+			dma-ranges = <0x43000000 0x00 0x40000000 0x40000000 0x00 0x8000000>;
+			interrupts = <0x00 0x3f 0x04>;
+			#interrupt-cells = <0x01>;
+			interrupt-map-mask = <0x00 0x00 0x00 0x07>;
+			interrupt-map = <0x00 0x00 0x00 0x01 0x02 0x00 0x3f 0x04 0x00 0x00 0x00 0x02 0x02 0x00 0x3f 0x04 0x00 0x00 0x00 0x03 0x02 0x00 0x3f 0x04 0x00 0x00 0x00 0x04 0x02 0x00 0x3f 0x04>;
+			linux,pci-domain = <0x00>;
+			pinctrl-names = "default";
+			pinctrl-0 = <0x33>;
+			clocks = <0x30 0x00>;
+			clock-names = "pcie";
+			resets = <0x30 0x00>;
+			reset-names = "core";
+			phys = <0x31>;
+			phy-names = "pcie";
+			status = "okay";
+
+			pci@0,0 {
+				device_type = "pci";
+				reg = <0x00 0x00 0x00 0x00 0x00>;
+				#address-cells = <0x03>;
+				#size-cells = <0x02>;
+
+				wifi@0,0 {
+					compatible = "pci14c3,7663";
+					reg = <0x00 0x00 0x00 0x00 0x00>;
+					mediatek,mtd-eeprom = <&wifi_cal 0x20000>;
+				};
+			};
+		};
+
+		pcie@f100000 {
+			compatible = "zte,zx279128s-pcie";
+			reg = <0xf100000 0x4000 0x9600000 0x1000 0x2c000000 0x10000>;
+			reg-names = "dbi", "ctrl", "config";
+			#address-cells = <0x03>;
+			#size-cells = <0x02>;
+			device_type = "pci";
+			bus-range = <0x00 0xff>;
+			ranges = <0x82000000 0x00 0x20000000 0x20000000 0x00 0x8000000>;
+			dma-ranges = <0x43000000 0x00 0x40000000 0x40000000 0x00 0x8000000>;
+			interrupts = <0x00 0x4e 0x04>;
+			#interrupt-cells = <0x01>;
+			interrupt-map-mask = <0x00 0x00 0x00 0x07>;
+			interrupt-map = <0x00 0x00 0x00 0x01 0x02 0x00 0x4e 0x04 0x00 0x00 0x00 0x02 0x02 0x00 0x4e 0x04 0x00 0x00 0x00 0x03 0x02 0x00 0x4e 0x04 0x00 0x00 0x00 0x04 0x02 0x00 0x4e 0x04>;
+			linux,pci-domain = <0x01>;
+			pinctrl-names = "default";
+			pinctrl-0 = <0x34>;
+			clocks = <0x30 0x01>;
+			clock-names = "pcie";
+			resets = <0x30 0x01>;
+			reset-names = "core";
+			phys = <0x32>;
+			phy-names = "pcie";
+			status = "okay";
+
+			pci@0,0 {
+				device_type = "pci";
+				reg = <0x00 0x00 0x00 0x00 0x00>;
+				#address-cells = <0x03>;
+				#size-cells = <0x02>;
+
+				wifi@0,0 {
+					compatible = "pci14c3,7603";
+					reg = <0x00 0x00 0x00 0x00 0x00>;
+					mediatek,mtd-eeprom = <&wifi_cal 0x0>;
+				};
+			};
+		};
+
+		interrupt-controller@801000 {
+			compatible = "arm,cortex-a9-gic";
+			reg = <0x801000 0x1000 0x800100 0x100>;
+			#address-cells = <0x00>;
+			#interrupt-cells = <0x03>;
+			interrupt-controller;
+			phandle = <0x02>;
+		};
+
+		scu@800000 {
+			compatible = "arm,cortex-a9-scu";
+			reg = <0x800000 0x100>;
+		};
+
+		smp-sram@200800 {
+			compatible = "zte,zx279128s-smp-sram";
+			reg = <0x200800 0x08>;
+		};
+
+		timer@800200 {
+			compatible = "arm,cortex-a9-global-timer";
+			reg = <0x800200 0x20>;
+			interrupts = <0x01 0x0b 0x301>;
+			clocks = <0x03 0x03>;
+		};
+
+		timer@800600 {
+			compatible = "arm,cortex-a9-twd-timer";
+			reg = <0x800600 0x20>;
+			interrupts = <0x01 0x0d 0x301>;
+			clocks = <0x03 0x03>;
+		};
+
+		cache-controller@c00000 {
+			compatible = "arm,pl310-cache";
+			reg = <0xc00000 0x1000>;
+			cache-unified;
+			cache-level = <0x02>;
+			zte,l2c-io-read-lock;
+			phandle = <0x01>;
+		};
+
+		clock-controller@94000000 {
+			compatible = "zte,zx279128s-topcrm", "syscon", "simple-mfd";
+			reg = <0x94000000 0x1000>;
+			clocks = <0x04>;
+			clock-names = "osc";
+			#clock-cells = <0x01>;
+			#reset-cells = <0x01>;
+			phandle = <0x03>;
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+
+			phy@0 {
+				compatible = "zte,zx279128s-pcie-phy";
+				reg = <0x00>;
+				#phy-cells = <0x00>;
+				phandle = <0x31>;
+			};
+
+			phy@1 {
+				compatible = "zte,zx279128s-pcie-phy";
+				reg = <0x01>;
+				#phy-cells = <0x00>;
+				phandle = <0x32>;
+			};
+		};
+
+		clock-controller@94400000 {
+			compatible = "zte,zx279128s-lsp0crpm";
+			reg = <0x94400000 0x1000>;
+			clocks = <0x03 0x07 0x03 0x08 0x03 0x09 0x03 0x0a>;
+			clock-names = "pclk", "wclk25m", "wclk32k", "wclk100m";
+			#clock-cells = <0x01>;
+			phandle = <0x05>;
+		};
+
+		gpio@94407000 {
+			compatible = "zte,zx279128s-gpio";
+			reg = <0x94407000 0x40>;
+			clocks = <0x05 0x06>;
+			gpio-controller;
+			#gpio-cells = <0x02>;
+			phandle = <0x40>;
+		};
+
+		gpio@94407040 {
+			compatible = "zte,zx279128s-gpio";
+			reg = <0x94407040 0x40>;
+			clocks = <0x05 0x06>;
+			gpio-controller;
+			#gpio-cells = <0x02>;
+			phandle = <0x41>;
+		};
+
+		gpio@94407080 {
+			compatible = "zte,zx279128s-gpio";
+			reg = <0x94407080 0x40>;
+			clocks = <0x05 0x06>;
+			gpio-controller;
+			#gpio-cells = <0x02>;
+			phandle = <0x42>;
+		};
+
+		gpio@944070c0 {
+			compatible = "zte,zx279128s-gpio";
+			reg = <0x944070c0 0x40>;
+			clocks = <0x05 0x06>;
+			gpio-controller;
+			#gpio-cells = <0x02>;
+			phandle = <0x43>;
+		};
+
+		gpio@94407100 {
+			compatible = "zte,zx279128s-gpio";
+			reg = <0x94407100 0x40>;
+			clocks = <0x05 0x06>;
+			gpio-controller;
+			#gpio-cells = <0x02>;
+			phandle = <0x44>;
+		};
+
+		gpio@94407140 {
+			compatible = "zte,zx279128s-gpio";
+			reg = <0x94407140 0x40>;
+			clocks = <0x05 0x06>;
+			gpio-controller;
+			#gpio-cells = <0x02>;
+			phandle = <0x45>;
+		};
+
+		thermal-sensor {
+			compatible = "zte,zx279128s-thermal";
+			zte,crm2 = <0x30>;
+			#thermal-sensor-cells = <0x00>;
+			phandle = <0x46>;
+			status = "okay";
+		};
+
+		usb@9100000 {
+			compatible = "zte,zx279128s-dwc3";
+			reg = <0x9100000 0x100000>;
+			interrupts = <0x00 0x32 0x04>;
+			clocks = <0x03 0x15 0x03 0x13 0x03 0x14>;
+			clock-names = "ref", "bus_early", "suspend";
+			resets = <0x03 0x02 0x03 0x03 0x03 0x00 0x03 0x01>;
+			dr_mode = "host";
+			status = "disabled";
+		};
+
+		serial@94404000 {
+			compatible = "arm,pl011", "arm,primecell";
+			arm,primecell-periphid = <0x8c011>;
+			reg = <0x94404000 0x1000>;
+			interrupts = <0x00 0x0b 0x04>;
+			clocks = <0x05 0x00 0x05 0x01>;
+			clock-names = "uartclk", "apb_pclk";
+		};
+
+		ethernet@92000000 {
+			compatible = "codex,z500-three-port-ram";
+			reg = <0x92000000 0x400000>;
+			interrupts = <0x00 0x24 0x04>;
+			codex,three-port-only;
+			status = "okay";
+
+			ethernet-ports {
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+
+				port@1 {
+					reg = <0x01>;
+					label = "lan1";
+					phy-mode = "internal";
+					phy-handle = <0x06>;
+					local-mac-address = [02 5a 50 00 00 01];
+				};
+
+				port@3 {
+					reg = <0x03>;
+					label = "lan2";
+					phy-mode = "internal";
+					phy-handle = <0x07>;
+					local-mac-address = [02 5a 50 00 00 02];
+				};
+
+				port@0 {
+					reg = <0x00>;
+					label = "wan";
+					phy-mode = "internal";
+					phy-handle = <0x08>;
+					local-mac-address = [02 5a 50 00 00 03];
+				};
+			};
+		};
+
+		mdio@9a101000 {
+			compatible = "codex,z500-three-port-mdio";
+			reg = <0x9a101000 0x18 0x9a100004 0x04>;
+			reg-names = "mdio", "gate";
+			clocks = <0x03 0x0b 0x03 0x0c 0x03 0x0f>;
+			clock-names = "pclk", "aclk", "source100m";
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "okay";
+
+			ethernet-phy@b {
+				reg = <0x0b>;
+				phandle = <0x06>;
+			};
+
+			ethernet-phy@d {
+				reg = <0x0d>;
+				phandle = <0x07>;
+			};
+
+			ethernet-phy@a {
+				reg = <0x0a>;
+				phandle = <0x08>;
+			};
+		};
+
+		spi-mem-journal@94406000 {
+			compatible = "zte,zx279128s-spimem-package-runtime";
+			reg = <0x94406000 0x1000>;
+			clocks = <0x05 0x04 0x05 0x05>;
+			clock-names = "wclk", "pclk";
+			zte,allow-readonly-spimem;
+			zte,allow-data-partition;
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+			status = "okay";
+
+			flash@0 {
+				compatible = "zte,z500-c9a1-ro-spimem";
+				reg = <0x00>;
+				spi-max-frequency = <0x2faf080>;
+				zte,allow-readonly-spimem;
+				zte,universal-layout;
+
+				partitions {
+					compatible = "fixed-partitions";
+					#address-cells = <0x01>;
+					#size-cells = <0x01>;
+
+					wifi_cal: partition@200000 {
+						label = "z500-wifi-ro";
+						reg = <0x200000 0x100000>;
+						read-only;
+					};
+				};
+			};
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led-status-red {
+			label = "red:status";
+			gpios = <0x42 0x08 0x01>;
+			default-state = "off";
+		};
+
+		led-status-green {
+			label = "green:status";
+			gpios = <0x40 0x08 0x01>;
+			default-state = "on";
+		};
+
+		led-status-blue {
+			label = "blue:status";
+			gpios = <0x40 0x0c 0x01>;
+			default-state = "off";
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <50>;
+
+		key-reset {
+			label = "reset";
+			gpios = <0x40 0x06 0x01>;
+			linux,code = <0x198>;
+			debounce-interval = <60>;
+		};
+
+		key-wps {
+			label = "wps";
+			gpios = <0x40 0x0a 0x01>;
+			linux,code = <0x211>;
+			debounce-interval = <60>;
+		};
+	};
+
+	thermal-zones {
+		soc-thermal {
+			polling-delay-passive = <2000>;
+			polling-delay = <5000>;
+			thermal-sensors = <0x46>;
+
+			trips {
+				soc-crit {
+					temperature = <105000>;
+					hysteresis = <5000>;
+					type = "critical";
+				};
+			};
+		};
+	};
+
+	reboot {
+		compatible = "syscon-reboot";
+		regmap = <0x03>;
+		offset = <0x44>;
+		mask = <0x01>;
+		value = <0x01>;
+	};
+};

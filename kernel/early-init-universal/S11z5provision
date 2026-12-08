@@ -1,0 +1,30 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+[ -f /tmp/z500-firstboot-provision ] || exit 0
+echo "Z500_STAGE2_PROVISIONING: binding Ethernet & bringing up LAN 192.168.1.1/24" > /dev/console
+if [ -w /sys/module/mdio_zx279128s/parameters/allow_run ]; then
+	printf 'Y\n' > /sys/module/mdio_zx279128s/parameters/allow_run 2>/dev/null || true
+	[ -e /sys/bus/platform/drivers/zx279128s-mdio/9a101000.mdio ] || \
+		printf '9a101000.mdio\n' > /sys/bus/platform/drivers/zx279128s-mdio/bind 2>/dev/null || true
+fi
+if [ -w /sys/module/zx279128s_eth/parameters/allow_run ]; then
+	printf 'Y\n' > /sys/module/zx279128s_eth/parameters/allow_run 2>/dev/null || true
+	[ -e /sys/bus/platform/drivers/zx279128s-eth/92000000.ethernet ] || \
+		printf '92000000.ethernet\n' > /sys/bus/platform/drivers/zx279128s-eth/bind 2>/dev/null || true
+fi
+/sbin/ip link set lo up || true
+if /sbin/ip link add name br-lan type bridge 2>/dev/null || /sbin/ip link show dev br-lan >/dev/null 2>&1; then
+	for p in lan1 lan2; do
+		/sbin/ip link set dev "$p" up 2>/dev/null || true
+		/sbin/ip link set dev "$p" master br-lan 2>/dev/null || true
+	done
+	/sbin/ip link set dev br-lan up
+	/sbin/ip addr flush dev br-lan 2>/dev/null || true
+	/sbin/ip addr add 192.168.1.1/24 broadcast 192.168.1.255 dev br-lan
+else
+	/sbin/ip link set dev lan1 up 2>/dev/null || true
+	/sbin/ip addr flush dev lan1 2>/dev/null || true
+	/sbin/ip addr add 192.168.1.1/24 broadcast 192.168.1.255 dev lan1
+fi
+/usr/libexec/z500/provision-httpd >/dev/console 2>&1 &
+exit 0

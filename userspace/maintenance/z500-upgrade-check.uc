@@ -219,7 +219,7 @@ function parse_and_validate_metadata(metadata_path) {
 	if (info?.metadata_version != '1.1' || info.compat_version != '1.0' ||
 	    type(info.supported_devices) != 'array' || length(info.supported_devices) != 1 ||
 	    info.supported_devices[0] != board ||
-	    !(info.z500_kernel?.variant in ['v11', 'v11-ubi-quiesce']) ||
+	    !(info.z500_kernel?.variant in ['v11', 'v11-ubi-quiesce', 'v11-universal']) ||
 	    type(info.z500_kernel?.sha256) != 'string' || !match(info.z500_kernel.sha256, digest_pattern))
 		die('The image metadata does not match the Z500 upgrade profile.');
 	return info.z500_kernel;

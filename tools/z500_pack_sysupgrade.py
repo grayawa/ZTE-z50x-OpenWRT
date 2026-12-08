@@ -16,7 +16,7 @@ from z500_verify_native_v11 import (
 )
 
 
-VARIANTS = ('v11', 'v11-ubi-quiesce')
+VARIANTS = ('v11', 'v11-ubi-quiesce', 'v11-universal')
 
 
 def pack_kernel(image, digest, variant):

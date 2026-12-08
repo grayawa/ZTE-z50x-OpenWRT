@@ -33,6 +33,12 @@
 
 ---
 
+## 通用 Telnet 一键刷机实机验证（Universal V11）
+
+面向任意原厂 Telnet Z500 的通用构建与验证结果（动态 `z500-wifi-ro` 校准 EEPROM、`z500-tag-ro` 出厂 MAC、标准 `192.168.1.1` 配网与 `z500-restore-stock` 一键回退）详见 [Telnet 一键刷机与回退指南](TELNET_ONECLICK_FLASH.md#5-验证矩阵实测证据边界)：**OBSERVED** 真机已完整走通 `原厂 Linux 4.1.25 Telnet (/dev/mtd0)`（8 切片 SHA-256 备份 + Stage 1 `seq=3, pages=1409` + `wipe-data-hdr`）→ `Stage 2 配网`（`br-lan` `192.168.1.1:8855`、`0x7603`/`0x7663` 动态校准及 MT76 固件与 rootfs 落盘）→ 冷启 `v11-universal-r1`（LuCI HTTP 200、`cpu/online=0-1`、`data_state` `writable=1, active=1, error=0`、5 个合法出厂 MAC、`/sbin/sysupgrade -T` exit `0`）→ `/usr/sbin/z500-restore-stock -y` 干净回退原厂 Linux `4.1.25` Slot 1；测试完成后设备已恢复回 V11 序号 28 常驻状态（`v11-npu-smp-periph-r1`、`85` 个 APK、`data_state.error=0`）。
+
+---
+
 ## 早期 V5 最小冷启历史记录
 
 此前版本 5 已完成 SPI-MEM 只读根（62 块）+ A/B 双块配置切换、软件 NAT 90 轮连续 UDP/TCP 校验与第二槽 25 块 / 1,504 页冷启提交，对应配置工具与离线测试用例仍保留于 [配置更新说明](CONFIGURATION.md) 与 `tests/test_config_plan.py`。

@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -e
+FORCE_FLAG=""
+[ -f /tmp/z500-force-erase ] && FORCE_FLAG="--force-erase"
+/usr/libexec/z500/data-format-universal $FORCE_FLAG
+mkdir -p /tmp/z5data/rootfs_data/upper /tmp/z5data/rootfs_data/work
+/bin/tar -xzf /tmp/bundle.tar.gz -C /tmp/z5data/rootfs_data/upper
+if [ -f /tmp/mt76-fw.tar.gz ]; then
+	mkdir -p /tmp/z5data/rootfs_data/upper/lib/firmware/mediatek
+	/bin/tar -xzf /tmp/mt76-fw.tar.gz -C /tmp/z5data/rootfs_data/upper/lib/firmware
+	chmod 0644 /tmp/z5data/rootfs_data/upper/lib/firmware/*.bin /tmp/z5data/rootfs_data/upper/lib/firmware/mediatek/*.bin 2>/dev/null || true
+fi
+printf 'Z500-DATA-OVERLAY-v1\n' > /tmp/z5data/.z500-data-volume
+chmod 0644 /tmp/z5data/.z500-data-volume
+/bin/sync
+/usr/libexec/z500/data-quiesce-universal --stage2
+rm -f /tmp/bundle.tar.gz /tmp/mt76-fw.tar.gz /tmp/z500-force-erase
+exit 0
