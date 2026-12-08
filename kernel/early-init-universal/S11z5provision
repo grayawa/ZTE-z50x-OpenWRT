@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 [ -f /tmp/z500-firstboot-provision ] || exit 0
-echo "Z500_STAGE2_PROVISIONING: binding Ethernet & bringing up LAN 192.168.1.1/24" > /dev/console
+echo "Z500_STAGE2_PROVISIONING: binding Ethernet & bringing up LAN 192.168.1.1/24 + 192.168.5.1/24" > /dev/console
 if [ -w /sys/module/mdio_zx279128s/parameters/allow_run ]; then
 	printf 'Y\n' > /sys/module/mdio_zx279128s/parameters/allow_run 2>/dev/null || true
 	[ -e /sys/bus/platform/drivers/zx279128s-mdio/9a101000.mdio ] || \
@@ -21,10 +21,12 @@ if /sbin/ip link add name br-lan type bridge 2>/dev/null || /sbin/ip link show d
 	/sbin/ip link set dev br-lan up
 	/sbin/ip addr flush dev br-lan 2>/dev/null || true
 	/sbin/ip addr add 192.168.1.1/24 broadcast 192.168.1.255 dev br-lan
+	/sbin/ip addr add 192.168.5.1/24 broadcast 192.168.5.255 dev br-lan 2>/dev/null || true
 else
 	/sbin/ip link set dev lan1 up 2>/dev/null || true
 	/sbin/ip addr flush dev lan1 2>/dev/null || true
 	/sbin/ip addr add 192.168.1.1/24 broadcast 192.168.1.255 dev lan1
+	/sbin/ip addr add 192.168.5.1/24 broadcast 192.168.5.255 dev lan1 2>/dev/null || true
 fi
 /usr/libexec/z500/provision-httpd >/dev/console 2>&1 &
 exit 0

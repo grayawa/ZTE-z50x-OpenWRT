@@ -11,16 +11,16 @@
 ## 1. 准备条件
 
 - **路由器**：ZTE ZXHN Z500，运行原厂固件且已开启 **root Telnet**（原厂路由模式默认管理地址通常为 `192.168.5.1`；若处于 Bridge / AP 模式或其他网段，可传 `--telnet-host <实际IP>`）。
-- **连接**：电脑网线直连路由器 **LAN1**（建议同时为有线网卡配置 `192.168.5.2/24` 与 `192.168.1.2/24` 双静态 IP，或 Stage 1 完成后切至 `192.168.1.2/24` 接管 Stage 2 `192.168.1.1:8855`；若使用已发布的 `v1.0-rc1.zip` 请显式传 `--telnet-host 192.168.5.1 --stage1 z500-mtd-stage1.arm`）。
+- **连接**：电脑网线直连路由器 **LAN1**（建议将有线网卡设静态 `192.168.5.2/24`，或同时绑定 `192.168.5.2/24` + `192.168.1.2/24`；`v1.0-rc2` 的 Stage 2 同时监听 `192.168.1.1:8855` 与 `192.168.5.1:8855`）。
 - **主机环境**：Python `3.10+`（[`tools/z500_telnet_flash.py`](../tools/z500_telnet_flash.py) 仅使用 Python 标准库，无第三方依赖）。
-- **Release 载荷**：下载发布归档 `z500-universal-telnet-flasher-v1.0-rc1.zip` 并解压，校验 `SHA256SUMS.txt`，内含：
-  - `z500_telnet_flash.py`（`28,585 B`，`cbc188542187f16242e28297ae72dc501972b8d6e06cc2c9d63eeebd134732c5`）
+- **Release 载荷**：下载发布归档 `z500-universal-telnet-flasher-v1.0-rc2.zip` 并解压，校验 `SHA256SUMS.txt`，内含：
+  - `z500_telnet_flash.py`（`29,021 B`，`348138b10cf5b69ea87cb6d9455ea39a5a38c99bf2e80dd0c5405d5f49bc8f04`）
   - `z500-mtd-stage1.arm`（`17,004 B`，`96b85e7b091ba95f41c152c5b50825d44d5ebc48e353146661cc2c31c64cb830`，免 libc 静态 ARMv7 ELF，运行于原厂 Linux 4.1.25 `/dev/mtd0`）
-  - `kernel.uImage`（`2,884,361 B`，`489de213eb76dd498495890af9481ea2ef060e50a357b4610892eb0c76774738`，`Z500 OPENWRT UNIVERSAL`，含 Linux `6.18.55` 内核与 Stage-2 initramfs）
-  - `z500-universal-r1-signed.bin`（`2,888,087 B`，`3db188cf46ac639a2d0858142d30ca75ba2e8ad14cf9c0d8676abbc94a5185d9`，Ed25519 签名包，供后续 OpenWrt 内 `sysupgrade` 使用）
-  - `z500-rootfs-bundle.tar.gz`（`3,938,162 B`，`737ef0f5a197fd52655ba32657e403a5ca9c09ec30c1c0c4ae771b8765ef05b1`，OpenWrt `25.12.6` 用户态 rootfs 与 `192.168.1.1` 标准配置）
+  - `kernel.uImage`（`2,884,577 B`，`f5156edaaa1cb3b5b9a989201525e21392339042bae277c40f09554583cd4647`，`Z500 OPENWRT UNIVERSAL`，含 Linux `6.18.55` 内核与 Stage-2 initramfs）
+  - `z500-universal-r1-signed.bin`（`2,888,087 B`，`836ba75620df12ad955999685e9073c20a0f947fa9b821da71dffbd7be834943`，Ed25519 签名包，供后续 OpenWrt 内 `sysupgrade` 使用）
+  - `z500-rootfs-bundle.tar.gz`（`3,938,319 B`，`8c1b2debdebac720d6112dc6322a0a2675c6f0b1eb1ef193dc728e9dd3f6779c`，OpenWrt `25.12.6` 用户态 rootfs、`/lib/upgrade/platform.sh` 与 `192.168.1.1` 标准配置）
   - `sysupgrade.pub`（`104 B`，`0a6bdc7e3d8f3f95a4d7a4c538f9d9e8017b7eed76c4dc0276d9bdda735f5a23`，Ed25519 公钥）
-  - 完整归档 `z500-universal-telnet-flasher-v1.0-rc1.zip`：`9,690,311 B`，`931932fb071dcebc3736a1a91d60c1715cf482252f33174fb1d7f129f3e545ef`
+  - 完整归档 `z500-universal-telnet-flasher-v1.0-rc2.zip`：`9,691,043 B`，`325ac2057f8b171a3a8dff2aca063fb5f0c9cdda4d766e6c1dab2f61510a9f6f`
 - **MT76 无线固件**：
   - 主机可联网时附加 `--download-mt76-fw` 自动从上游拉取；
   - 离线场景可通过 `--mt76-fw-dir <目录>` 提供 `mt7603_e2.bin`、`mt7663_n9_v3.bin` 与 `mt7663pr2h.bin`。
@@ -78,4 +78,4 @@ python3 z500_telnet_flash.py --telnet-user <USER> --telnet-pass <PASS> flash \
 | Stage-1 `z500-mtd-stage1-mock` 128 MiB NAND 写入/坏块/回退模型 | **OFFLINE-MODEL**（离线模型） | 覆盖 `info`/`dump`/`flash-slot2`（先清 383 后写 `256–283` 最后提交 383）、坏块 `260`/`383` 拒绝、Slot 1 损坏与 SHA 错配拒绝、`restore-stock` 擦 383 后按 `ver1` 重建 `ver2` 重刷 |
 | `tools/z500_telnet_flash.py` 与 Stage-2/Transfer 测试 | **OFFLINE-MODEL**（离线模拟） | [`tests/test_z500_telnet_flash.py`](../tests/test_z500_telnet_flash.py) 对接本地 RFC 854 Telnet + Stage-2 HTTP (`8855`) + LuCI HTTP 服务器验证 `check`/`backup`/`flash`/`--mt76-fw-dir`/`--use-existing-backup`/`--allow-existing-data`/`restore-stock` 与 `tftp -p`/`nc`/`hexdump` 传输 |
 | `v11-universal-r1` initramfs QEMU 启动与根文件审计 | **OFFLINE-MODEL**（QEMU / 静态检查） | 验证 `init.universal` `overlayfs` + `procd` PID 1、零 `missing_libs`、`z500-mac80211.sh` 绑定 `br-lan`、零残留密钥/开发 IP/专有二进制 |
-| 原厂 Linux 4.1.25 实机全链路 `/dev/mtd0` → Stage 2 → 回退冷启动闭环 | **OBSERVED**（真机实测） | 真机从原厂 Linux `4.1.25` 启动：`z500_telnet_flash.py flash` 完成 `mtd1..mtd5` + 双版本块 8 切片 SHA-256 备份、`[stage1] OK seq=3 pages=1409`、`wipe-data-hdr`（`520–535`）、Stage-2 `/status`（`wifi_2g_chip=0x7603`、`wifi_5g_chip=0x7663`、双有效工厂 MAC）+ `/mt76-fw` + `/provision` → 冷启 OpenWrt `25.12.6`（`v11-universal-r1`、LuCI HTTP 200、`cpu/online=0-1`、`data_state` `writable=1, active=1, error=0`、5 个合法动态出厂 MAC、片上温度有效、`L2C: serializing device reads`、`/sbin/sysupgrade -T` exit 0）→ `/usr/sbin/z500-restore-stock -y`（`Z500_RESTORE_STOCK_OK`）干净回退原厂 Linux `4.1.25` Slot 1 |
+| 原厂 Linux 4.1.25 实机全链路 `/dev/mtd0` → Stage 2 → 回退冷启动闭环 | **OBSERVED**（真机实测） | `v1.0-rc1` 真机从原厂 Linux `4.1.25` 完整实测：`z500_telnet_flash.py flash` 完成 8 切片 SHA-256 备份、`[stage1] OK seq=3 pages=1409`、`wipe-data-hdr`、`Stage-2` + `/provision` → 冷启 OpenWrt `25.12.6`（`v11-universal-r1`、LuCI HTTP 200、`cpu/online=0-1`、`data_state` `writable=1, active=1, error=0`、5 个合法出厂 MAC、`/sbin/sysupgrade -T` exit 0）→ `/usr/sbin/z500-restore-stock -y` 干净回退原厂 Slot 1；`v1.0-rc2` 的 `/rom` 无 `INITRAMFS=1` 挂载与 `/lib/upgrade/platform.sh` 亦已在真机 `v11-npu-smp-periph-r2` 实测返回 `rootfs_type=ubifs` 及 `validate_firmware_image` `valid=true`，通用版载荷已通过 QEMU（8/8）与单测校验 |

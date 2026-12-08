@@ -3,7 +3,7 @@
 面向中兴 ZXHN Z500（ZX279128S 双核 Cortex-A9 + NPU PPE + 硬件 L2 交换机 + MT7603E 2.4 GHz + MT7613BE 5 GHz）的 OpenWrt `25.12.6`（Linux `6.18.55`）实用化移植与源码快照。
 
 > [!TIP]
-> **快速开始刷机**：已开启原厂 root Telnet 的 Z500 用户，请直接查看 **[新手向一键刷机指南](docs/FLASHING_GUIDE.md)** 并前往 **[Releases `v1.0-rc1`](https://github.com/grayawa/ZTE-z50x-OpenWRT/releases/tag/v1.0-rc1)** 下载一键刷机包；原厂 Slot 1 全程只读保留，支持随时 `z500-restore-stock` 一键回退原厂。
+> **快速开始刷机**：已开启原厂 root Telnet 的 Z500 用户，请直接查看 **[新手向一键刷机指南](docs/FLASHING_GUIDE.md)** 并前往 **[Releases `v1.0-rc2`](https://github.com/grayawa/ZTE-z50x-OpenWRT/releases/tag/v1.0-rc2)** 下载一键刷机包；原厂 Slot 1 全程只读保留，支持随时 `z500-restore-stock` 一键回退原厂。
 
 当前实机常驻运行 **V11 `v11-npu-smp-periph-r1`（NAND 第二槽启动序号 28）**，核心能力与实测进展如下：
 

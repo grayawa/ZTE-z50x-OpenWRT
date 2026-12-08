@@ -364,7 +364,11 @@ static int boot(char **env)
  if(writefile("/tmp/z5-root-handoff.json",handoff,length(handoff),1|64|128))return 3;
  text(package_rw ? "Z500_RETAINED_ROOT_READY upper=physical-UBIFS\nZ500_RAM_A2_EXEC_PROCD\n" :
       "Z500_RETAINED_ROOT_READY upper=tmpfs lower=readonly-UBIFS-and-initramfs\nZ500_RAM_A2_EXEC_PROCD\n");
- char *argv[]={"/sbin/procd","-S","-d","2",0};char *nextenv[]={"PATH=/sbin:/bin:/usr/sbin:/usr/bin","HOME=/root","TERM=vt100","PS1=/ # ","INITRAMFS=1",0};(void)env;stage=9;return bad(C(11,argv[0],argv,nextenv));
+ if(package_rw&&!directory("/rom"))expect(M("/.z5-persist","/rom",0,4096,0));
+ char *argv[]={"/sbin/procd","-S","-d","2",0};
+ char *nextenv_rw[]={"PATH=/sbin:/bin:/usr/sbin:/usr/bin","HOME=/root","TERM=vt100","PS1=/ # ",0};
+ char *nextenv_ro[]={"PATH=/sbin:/bin:/usr/sbin:/usr/bin","HOME=/root","TERM=vt100","PS1=/ # ","INITRAMFS=1",0};
+ (void)env;stage=9;return bad(C(11,argv[0],argv,package_rw?nextenv_rw:nextenv_ro));
 }
 static int emitfile(const char *tag,const char *p,const char *nonce)
 {long n=load(p,scratch,sizeof scratch);if(n<=0||n>=(long)sizeof scratch)return bad(n<0?n:-27);text(tag);text("_BEGIN ");text(nonce);text("\n");if(all(1,scratch,(unsigned)n))return 4;text("\n");text(tag);text("_END ");text(nonce);text("\n");return 0;}

@@ -491,15 +491,17 @@ def http_json(host: str, port: int, method: str, path: str, body: bytes | None =
         conn.close()
 
 
-def wait_stage2(host: str, port: int, timeout_s: float = 120.0) -> dict:
+def wait_stage2(host: str, port: int, timeout_s: float = 120.0) -> tuple[str, dict]:
+    candidates = [host, '192.168.5.1'] if host == '192.168.1.1' else [host]
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        try:
-            code, data = http_json(host, port, 'GET', '/status', timeout=3.0)
-            if code == 200 and data.get('ready') is True:
-                return data
-        except (OSError, ValueError, http.client.HTTPException):
-            pass
+        for cand in candidates:
+            try:
+                code, data = http_json(cand, port, 'GET', '/status', timeout=2.0)
+                if code == 200 and data.get('ready') is True:
+                    return cand, data
+            except (OSError, ValueError, http.client.HTTPException):
+                pass
         time.sleep(2.0)
     raise TimeoutError(f'Timed out waiting for Stage 2 provisioner at http://{host}:{port}/status')
 
@@ -578,12 +580,12 @@ def cmd_flash(args: argparse.Namespace) -> int:
         tc.close()
 
     print(f'[stage2] Waiting for OpenWrt Stage-2 provisioner on http://{args.stage2_host}:{args.stage2_port}...', flush=True)
-    st = wait_stage2(args.stage2_host, args.stage2_port, timeout_s=args.wait_timeout)
-    print(f'[stage2] Ready: {st}', flush=True)
+    active_host, st = wait_stage2(args.stage2_host, args.stage2_port, timeout_s=args.wait_timeout)
+    print(f'[stage2] Ready on {active_host}: {st}', flush=True)
 
     if mt76_tar is not None:
         fw_sha = hashlib.sha256(mt76_tar).hexdigest()
-        code, res = http_json(args.stage2_host, args.stage2_port, 'POST', '/mt76-fw',
+        code, res = http_json(active_host, args.stage2_port, 'POST', '/mt76-fw',
                               body=mt76_tar, headers={'X-Sha256': fw_sha}, timeout=60.0)
         if code != 200 or not res.get('ok'):
             raise RuntimeError(f'MT76 firmware upload failed: {code} {res}')
@@ -592,7 +594,7 @@ def cmd_flash(args: argparse.Namespace) -> int:
     prov_hdrs = {'X-Sha256': bundle_sha}
     if args.allow_existing_data:
         prov_hdrs['X-Force-Erase'] = '1'
-    code, res = http_json(args.stage2_host, args.stage2_port, 'POST', '/provision',
+    code, res = http_json(active_host, args.stage2_port, 'POST', '/provision',
                           body=bundle_bytes, headers=prov_hdrs, timeout=180.0)
     if code != 200 or not res.get('ok'):
         raise RuntimeError(f'Rootfs provision failed: {code} {res}')

@@ -404,11 +404,16 @@ static int boot(char **env)
 		text("Z500_UNIVERSAL_ROOT_READY mode=tmpfs-fallback\n");
 	}
 
+	int persistent_rw = (have_data && data_writable && !ram_test);
+	if (persistent_rw && !directory("/rom"))
+		expect(M("/.z5-packages", "/rom", 0, 4096, 0));
+
 	char *argv[] = {"/sbin/procd", "-S", "-d", "2", 0};
-	char *nextenv[] = {"PATH=/sbin:/bin:/usr/sbin:/usr/bin", "HOME=/root", "TERM=vt100", "PS1=/ # ", "INITRAMFS=1", 0};
+	char *nextenv_rw[] = {"PATH=/sbin:/bin:/usr/sbin:/usr/bin", "HOME=/root", "TERM=vt100", "PS1=/ # ", 0};
+	char *nextenv_ro[] = {"PATH=/sbin:/bin:/usr/sbin:/usr/bin", "HOME=/root", "TERM=vt100", "PS1=/ # ", "INITRAMFS=1", 0};
 	(void)env;
 	stage = 9;
-	return bad(C(11, argv[0], argv, nextenv));
+	return bad(C(11, argv[0], argv, persistent_rw ? nextenv_rw : nextenv_ro));
 }
 
 int z5_main(int argc, char **argv, char **env)
