@@ -24,6 +24,12 @@ import urllib.request
 
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _default_stage1_path() -> Path:
+    """Prefer sibling z500-mtd-stage1.arm in release bundles, fallback to repo root."""
+    sibling = Path(__file__).resolve().parent / 'z500-mtd-stage1.arm'
+    return sibling if sibling.is_file() else (ROOT / 'z500-mtd-stage1.arm')
 MT76_FIRMWARE_FILES = {
     'mt7603_e2.bin': (
         'https://raw.githubusercontent.com/openwrt/mt76/master/firmware/mt7603_e2.bin',
@@ -623,7 +629,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('--telnet-port', type=int, default=23)
     p.add_argument('--telnet-user', default='root')
     p.add_argument('--telnet-pass', default=None)
-    p.add_argument('--stage1', default=str(ROOT / 'z500-mtd-stage1.arm'))
+    p.add_argument('--stage1', default=str(_default_stage1_path()))
 
     sub = p.add_subparsers(dest='cmd', required=True)
     sub.add_parser('check', help='Verify stock NAND geometry, bad blocks, and Slot 1 fallback')

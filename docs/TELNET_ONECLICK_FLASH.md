@@ -1,5 +1,8 @@
 # ZTE ZXHN Z500 Telnet 一键刷机与回退指南（Universal V11）
 
+> [!TIP]
+> **普通用户步骤式教程**请直接阅读 **[新手向一键刷机指南](FLASHING_GUIDE.md)**（含 Windows/Linux 命令、MT76 固件准备、首次配网及 FAQ）。本页侧重两阶段安全架构、原厂兼容性细节、产物清单与实测矩阵。
+
 本指南说明如何在已获取 **原厂 Linux 4.1.25 root Telnet** 的任意一台 ZTE ZXHN Z500 上，使用 [`tools/z500_telnet_flash.py`](../tools/z500_telnet_flash.py) 安全刷入 OpenWrt `25.12.6`（Linux `6.18.55`），并保留原厂 Slot 1 随时一键回退。
 
 > [!IMPORTANT]
