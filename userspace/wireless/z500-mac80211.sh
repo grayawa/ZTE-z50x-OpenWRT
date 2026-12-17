@@ -12,7 +12,7 @@ const radios = {
 };
 const hostapd = '/usr/sbin/hostapd';
 const hostapd_exe = fs.realpath(hostapd) ?? hostapd;
-const iw = '/usr/bin/iw';
+const iw = '/usr/sbin/iw';
 const bridge = 'br-z5lan';
 
 if (ARGV[1] == 'dump') {
